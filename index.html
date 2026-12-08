@@ -1,1 +1,524 @@
-https://findguard-api-production.up.railway.app
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FindGuard — Device Security & Admin Control</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #121a31;
+      --card-2: #182240;
+      --text: #eef2ff;
+      --muted: #9aa7c7;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .badge.ok { color: #6ee7b7; background: rgba(16, 185, 129, 0.15); }
+    .badge.err { color: #fca5a5; background: rgba(239, 68, 68, 0.15); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    h1, h2, h3 {
+      margin-top: 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--accent-hover); }
+    button.secondary { background: #334155; }
+    button.danger { background: var(--err); }
+    button.warn { background: #d97706; }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .device-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .hidden { display: none; }
+
+    .msg {
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-top: 10px;
+      font-size: 14px;
+      background: rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <h1>FindGuard</h1>
+        <small id="apiUrlText" style="color: var(--muted);"></small>
+      </div>
+      <div id="apiStatusBadge" class="badge">Inakagua API...</div>
+    </div>
+
+    <!-- Login Card -->
+    <div id="loginCard" class="card">
+      <h2>Ingia Kwenye Mfumo (Login)</h2>
+      <div class="grid">
+        <div>
+          <label for="emailInput">Email</label>
+          <input id="emailInput" type="email" placeholder="admin@findguard.local" />
+        </div>
+        <div>
+          <label for="passwordInput">Password</label>
+          <input id="passwordInput" type="password" placeholder="••••••••••••" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="loginBtn" onclick="login()">Ingia</button>
+        <button class="secondary" onclick="fillDemo('admin')">Jaza Admin</button>
+        <button class="secondary" onclick="fillDemo('user')">Jaza User</button>
+      </div>
+      <div id="loginMsg" class="msg hidden"></div>
+    </div>
+
+    <!-- Authenticated App -->
+    <div id="appSection" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h2 style="margin-bottom:4px;">Karibu, <span id="userEmailLabel"></span></h2>
+            <small style="color: var(--muted);">
+              Role: <strong id="userRoleLabel"></strong> |
+              Status: <strong id="userStatusLabel"></strong> |
+              Commands: <strong id="userCmdLabel"></strong>
+            </small>
+          </div>
+          <button class="secondary" onclick="logout()">Toka (Logout)</button>
+        </div>
+      </div>
+
+      <!-- Devices & Commands -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h2 style="margin-bottom:0;">Vifaa Vyako (Devices)</h2>
+          <button class="secondary" onclick="loadDevices()">Sasisha Vifaa</button>
+        </div>
+        <div id="devicesList" class="grid" style="margin-top:12px;"></div>
+        <div id="actionMsg" class="msg hidden"></div>
+      </div>
+
+      <!-- Admin Dashboard -->
+      <div id="adminSection" class="card hidden">
+        <h2>Admin Dashboard — Enforcement & Audit Logs</h2>
+
+        <h3>Sasisha Mamlaka ya Mtumiaji (Enforcement)</h3>
+        <div class="grid">
+          <div>
+            <label for="targetUserId">User ID (mfano 2 kwa khalid@example.com)</label>
+            <input id="targetUserId" type="number" value="2" />
+          </div>
+          <div>
+            <label for="accountStatusSelect">Account Status</label>
+            <select id="accountStatusSelect">
+              <option value="ACTIVE">ACTIVE</option>
+              <option value="FLAGGED">FLAGGED</option>
+              <option value="SUSPENDED">SUSPENDED</option>
+            </select>
+          </div>
+          <div>
+            <label for="canIssueSelect">Can Issue Commands</label>
+            <select id="canIssueSelect">
+              <option value="true">TRUE (Ruhusu)</option>
+              <option value="false">FALSE (Zuia)</option>
+            </select>
+          </div>
+          <div>
+            <label for="enforcementReason">Sababu (Reason)</label>
+            <input id="enforcementReason" type="text" placeholder="Mfano: Ukaguzi wa usalama" />
+          </div>
+        </div>
+        <button class="warn" onclick="updateEnforcement()">Hifadhi Mabadiliko ya Mtumiaji</button>
+
+        <h3 style="margin-top:24px;">Audit Logs (100 za mwisho)</h3>
+        <button class="secondary" onclick="loadAuditLogs()">Pakia Audit Logs</button>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>User</th>
+                <th>Device</th>
+                <th>Action</th>
+                <th>Risk</th>
+                <th>IP</th>
+                <th>Reason</th>
+              </tr>
+            </thead>
+            <tbody id="auditLogsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = "https://findguard-api-production.up.railway.app";
+    document.getElementById("apiUrlText").textContent = API_BASE;
+
+    let authToken = localStorage.getItem("fg_token") || "";
+    let currentUser = JSON.parse(localStorage.getItem("fg_user") || "null");
+
+    function showBox(id, text, isError = false) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.classList.remove("hidden");
+      el.style.borderColor = isError ? "rgba(239,68,68,0.5)" : "rgba(59,130,246,0.35)";
+      el.style.background = isError ? "rgba(239,68,68,0.15)" : "rgba(59,130,246,0.15)";
+    }
+
+    function fillDemo(type) {
+      if (type === "admin") {
+        document.getElementById("emailInput").value = "admin@findguard.local";
+        document.getElementById("passwordInput").value = "AdminStrongPassword123!";
+      } else {
+        document.getElementById("emailInput").value = "khalid@example.com";
+        document.getElementById("passwordInput").value = "UserPass123!";
+      }
+    }
+
+    async function checkHealth() {
+      const badge = document.getElementById("apiStatusBadge");
+      try {
+        const res = await fetch(`${API_BASE}/`);
+        if (res.ok) {
+          badge.textContent = "API ONLINE";
+          badge.className = "badge ok";
+        } else {
+          badge.textContent = `API ERROR (${res.status})`;
+          badge.className = "badge err";
+        }
+      } catch (e) {
+        badge.textContent = "API OFFLINE / CORS";
+        badge.className = "badge err";
+      }
+    }
+
+    async function login() {
+      const email = document.getElementById("emailInput").value.trim();
+      const password = document.getElementById("passwordInput").value;
+      if (!email || !password) {
+        showBox("loginMsg", "Tafadhali weka email na password.", true);
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showBox("loginMsg", data.error || "Imeshindwa kuingia.", true);
+          return;
+        }
+
+        authToken = data.token;
+        currentUser = data.user;
+        localStorage.setItem("fg_token", authToken);
+        localStorage.setItem("fg_user", JSON.stringify(currentUser));
+        renderAuthenticated();
+      } catch (err) {
+        showBox("loginMsg", "Hitilafu ya mtandao wakati wa kuingia.", true);
+      }
+    }
+
+    function logout() {
+      authToken = "";
+      currentUser = null;
+      localStorage.removeItem("fg_token");
+      localStorage.removeItem("fg_user");
+      document.getElementById("appSection").classList.add("hidden");
+      document.getElementById("adminSection").classList.add("hidden");
+      document.getElementById("loginCard").classList.remove("hidden");
+    }
+
+    function renderAuthenticated() {
+      if (!authToken || !currentUser) return;
+      document.getElementById("loginCard").classList.add("hidden");
+      document.getElementById("appSection").classList.remove("hidden");
+
+      document.getElementById("userEmailLabel").textContent = currentUser.email;
+      document.getElementById("userRoleLabel").textContent = currentUser.role;
+      document.getElementById("userStatusLabel").textContent = currentUser.account_status;
+      document.getElementById("userCmdLabel").textContent = currentUser.can_issue_commands ? "ALLOWED" : "REVOKED";
+
+      if (currentUser.role === "ADMIN") {
+        document.getElementById("adminSection").classList.remove("hidden");
+        loadAuditLogs();
+      } else {
+        document.getElementById("adminSection").classList.add("hidden");
+      }
+
+      loadDevices();
+    }
+
+    async function loadDevices() {
+      const list = document.getElementById("devicesList");
+      list.innerHTML = "<p style='color:var(--muted)'>Inapakia vifaa...</p>";
+
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/devices`, {
+          headers: { Authorization: `Bearer ${authToken}` }
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showBox("actionMsg", data.error || "Imeshindwa kupakia vifaa.", true);
+          list.innerHTML = "";
+          return;
+        }
+
+        if (!data.devices || data.devices.length === 0) {
+          list.innerHTML = "<p style='color:var(--muted)'>Hakuna kifaa kilichopatikana.</p>";
+          return;
+        }
+
+        list.innerHTML = data.devices.map((d) => `
+          <div class="device-box">
+            <strong>${d.device_name}</strong> <span style="color:var(--muted)">(#${d.id})</span><br/>
+            <small style="color:var(--muted)">UUID: ${d.device_uuid}</small><br/>
+            <small>
+              Active: <strong>${d.is_active ? "YES" : "NO"}</strong> |
+              Locked: <strong>${d.is_locked ? "YES" : "NO"}</strong> |
+              Ringing: <strong>${d.ringing ? "YES" : "NO"}</strong>
+            </small>
+            ${d.lost_message ? `<div style="margin-top:6px; font-size:12px; color:#fcd34d;">Message: ${d.lost_message}</div>` : ""}
+            <div class="btn-row">
+              <button class="secondary" onclick="viewLocation(${d.id})">Location</button>
+              <button class="danger" onclick="sendCommand(${d.id}, 'LOCK')">LOCK</button>
+              <button class="warn" onclick="sendCommand(${d.id}, 'RING')">RING</button>
+              <button onclick="sendCommand(${d.id}, 'UNLOCK')">UNLOCK</button>
+            </div>
+          </div>
+        `).join("");
+      } catch (err) {
+        showBox("actionMsg", "Hitilafu ya mtandao wakati wa kupakia vifaa.", true);
+      }
+    }
+
+    async function viewLocation(deviceId) {
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/devices/${deviceId}/location`, {
+          headers: { Authorization: `Bearer ${authToken}` }
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showBox("actionMsg", data.error || "Imeshindwa kupata location.", true);
+          return;
+        }
+        if (!data.location) {
+          showBox("actionMsg", `Kifaa #${deviceId} hakina rekodi ya location.`);
+          return;
+        }
+        const { latitude, longitude, battery_level, recorded_at } = data.location;
+        showBox("actionMsg", `Kifaa #${deviceId} -> Lat: ${latitude}, Lng: ${longitude}, Battery: ${battery_level}%, Time: ${recorded_at}`);
+      } catch (err) {
+        showBox("actionMsg", "Hitilafu wakati wa kuona location.", true);
+      }
+    }
+
+    async function sendCommand(deviceId, type) {
+      let payload = null;
+      if (type === "LOCK") {
+        payload = "Simu hii imefungiwa kupitia FindGuard.";
+      }
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/devices/${deviceId}/commands`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${authToken}`
+          },
+          body: JSON.stringify({ type, payload })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showBox("actionMsg", data.error || `Imeshindwa kutuma amri ya ${type}.`, true);
+          return;
+        }
+        showBox("actionMsg", `Amri ya ${type} imetumwa (Status: ${data.command.status}).`);
+        loadDevices();
+        if (currentUser && currentUser.role === "ADMIN") loadAuditLogs();
+      } catch (err) {
+        showBox("actionMsg", "Hitilafu wakati wa kutuma amri.", true);
+      }
+    }
+
+    async function updateEnforcement() {
+      const userId = Number(document.getElementById("targetUserId").value);
+      const account_status = document.getElementById("accountStatusSelect").value;
+      const can_issue_commands = document.getElementById("canIssueSelect").value === "true";
+      const reason = document.getElementById("enforcementReason").value;
+
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/admin/users/${userId}/enforcement`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${authToken}`
+          },
+          body: JSON.stringify({ account_status, can_issue_commands, reason })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showBox("actionMsg", data.error || "Imeshindwa kusasisha enforcement.", true);
+          return;
+        }
+        showBox("actionMsg", `${data.message} (User #${data.user_id}: ${data.account_status}, can_issue_commands=${data.can_issue_commands})`);
+        loadAuditLogs();
+      } catch (err) {
+        showBox("actionMsg", "Hitilafu wakati wa kusasisha mamlaka.", true);
+      }
+    }
+
+    async function loadAuditLogs() {
+      const tbody = document.getElementById("auditLogsBody");
+      tbody.innerHTML = "<tr><td colspan='7'>Inapakia logs...</td></tr>";
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/admin/audit-logs`, {
+          headers: { Authorization: `Bearer ${authToken}` }
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          tbody.innerHTML = `<tr><td colspan='7'>${data.error || "Imeshindwa kupakia logs."}</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = (data.logs || []).map((log) => `
+          <tr>
+            <td>${log.id}</td>
+            <td>${log.user_id ?? "-"}</td>
+            <td>${log.device_id ?? "-"}</td>
+            <td><strong>${log.action}</strong></td>
+            <td>${log.risk_level}</td>
+            <td>${log.ip_address || "-"}</td>
+            <td>${log.risk_reason || "-"}</td>
+          </tr>
+        `).join("");
+      } catch (err) {
+        tbody.innerHTML = "<tr><td colspan='7'>Hitilafu ya mtandao.</td></tr>";
+      }
+    }
+
+    checkHealth();
+    renderAuthenticated();
+  </script>
+</body>
+</html>
