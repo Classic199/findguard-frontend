@@ -847,26 +847,7 @@
             }[m]));
         }
 
-        document.getElementById('quickUserBtn')?.addEventListener('click', () => {
-            document.getElementById('registerBox')?.classList.toggle('hidden');
-            document.getElementById('regEmail')?.focus();
-        });
-
-        document.getElementById('submitRegisterBtn')?.addEventListener('click', async () => {
-            const email = document.getElementById('regEmail')?.value.trim();
-            const password = document.getElementById('regPassword')?.value.trim();
-            const note = document.getElementById('regNote')?.value.trim();
-            const statusEl = document.getElementById('registerStatus');
-            if (!email || !password) {
-                if (statusEl) statusEl.textContent = 'Weka email na password kwanza.';
-                return;
-            }
-            try {
-                const res = await apiFetch('/api/v1/auth/register', {
-                    method: 'POST',
-                    body: JSON.stringify({ email, password, note })
-                });
-                if (statusEl) {
+        if (statusEl) {
                     statusEl.textContent = res.message || 'Akaunti ipo PENDING. Subiri Admin aikubali.';
                 }
                 document.getElementById('regEmail').value = '';
@@ -1010,26 +991,7 @@
             }[m]));
         }
 
-        document.getElementById('quickUserBtn')?.addEventListener('click', () => {
-            document.getElementById('registerBox')?.classList.toggle('hidden');
-            document.getElementById('regEmail')?.focus();
-        });
-
-        document.getElementById('submitRegisterBtn')?.addEventListener('click', async () => {
-            const email = document.getElementById('regEmail')?.value.trim();
-            const password = document.getElementById('regPassword')?.value.trim();
-            const note = document.getElementById('regNote')?.value.trim();
-            const statusEl = document.getElementById('registerStatus');
-            if (!email || !password) {
-                if (statusEl) statusEl.textContent = 'Weka email na password kwanza.';
-                return;
-            }
-            try {
-                const res = await apiFetch('/api/v1/auth/register', {
-                    method: 'POST',
-                    body: JSON.stringify({ email, password, note })
-                });
-                if (statusEl) {
+        if (statusEl) {
                     statusEl.textContent = res.message || 'Akaunti imesajiliwa na ipo PENDING. Subiri Admin aikubali.';
                 }
                 document.getElementById('regEmail').value = '';
@@ -1260,6 +1222,47 @@
                 }
             });
         }
+
+
+        document.getElementById('quickUserBtn')?.addEventListener('click', () => {
+            const box = document.getElementById('registerBox');
+            if (box) {
+                box.classList.remove('hidden');
+                box.style.display = 'block';
+            }
+            document.getElementById('regEmail')?.focus();
+        });
+
+        document.getElementById('submitRegisterBtn')?.addEventListener('click', async () => {
+            const email = document.getElementById('regEmail')?.value.trim() || document.getElementById('email')?.value.trim() || '';
+            const password = document.getElementById('regPassword')?.value.trim() || document.getElementById('password')?.value.trim() || '';
+            const note = document.getElementById('regNote')?.value.trim() || '';
+            const statusEl = document.getElementById('registerStatus');
+
+            if (!email || !password) {
+                if (statusEl) statusEl.textContent = 'Weka email na password kwanza.';
+                return;
+            }
+            if (statusEl) statusEl.textContent = 'Inatuma ombi la akaunti (PENDING)...';
+
+            try {
+                const res = await fetch(`${API_BASE}/api/v1/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password, note })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    if (statusEl) statusEl.textContent = data.error || 'Imeshindwa kusajili akaunti.';
+                    return;
+                }
+                if (statusEl) {
+                    statusEl.textContent = data.message || 'Akaunti imesajiliwa na ipo PENDING. Subiri Admin aikubali.';
+                }
+            } catch (err) {
+                if (statusEl) statusEl.textContent = 'Hitilafu ya mtandao wakati wa kutuma ombi.';
+            }
+        });
 
 </script>
 </body>
