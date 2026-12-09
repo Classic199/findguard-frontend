@@ -1,1495 +1,249 @@
 <!DOCTYPE html>
 <html lang="sw">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KHALIDSEC. S.C.W | Security Console</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <style>
-        :root {
-            --bg-base: #060b14;
-            --bg-panel: rgba(15, 23, 42, 0.7);
-            --border-color: rgba(56, 189, 248, 0.2);
-            --text-main: #e2e8f0;
-            --text-muted: #94a3b8;
-            --primary: #0ea5e9;
-            --primary-hover: #38bdf8;
-            --danger: #ef4444;
-            --success: #10b981;
-            --warning: #f59e0b;
-            --font-main: 'Inter', sans-serif;
-            --font-mono: 'JetBrains Mono', monospace;
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-
-        body {
-            font-family: var(--font-main);
-            background-color: var(--bg-base);
-            background-image: 
-                radial-gradient(circle at 15% 50%, rgba(14, 165, 233, 0.08), transparent 30%),
-                radial-gradient(circle at 85% 30%, rgba(56, 189, 248, 0.05), transparent 30%);
-            color: var(--text-main);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-
-        /* --- UTILITIES --- */
-        .hidden { display: none !important; }
-        .flex { display: flex; }
-        .items-center { align-items: center; }
-        .justify-between { justify-content: space-between; }
-        .gap-2 { gap: 0.5rem; }
-        .gap-4 { gap: 1rem; }
-        .mt-4 { margin-top: 1rem; }
-        .mb-4 { margin-bottom: 1rem; }
-        .text-sm { font-size: 0.875rem; }
-        .text-xs { font-size: 0.75rem; }
-        .font-bold { font-weight: 700; }
-        .font-mono { font-family: var(--font-mono); }
-
-        /* --- COMPONENTS --- */
-        .glass-panel {
-            background: var(--bg-panel);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 24px;
-            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.8);
-        }
-
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            padding: 10px 16px;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.875rem;
-            cursor: pointer;
-            transition: all 0.2s;
-            border: 1px solid transparent;
-            font-family: var(--font-main);
-        }
-        .btn:active { transform: scale(0.98); }
-        
-        .btn-primary {
-            background: var(--primary);
-            color: #fff;
-            box-shadow: 0 4px 15px rgba(14, 165, 233, 0.3);
-        }
-        .btn-primary:hover { background: var(--primary-hover); }
-        
-        .btn-outline {
-            background: transparent;
-            border-color: var(--border-color);
-            color: var(--text-main);
-        }
-        .btn-outline:hover { background: rgba(255,255,255,0.05); }
-
-        .btn-danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); border-color: rgba(239, 68, 68, 0.3); }
-        .btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
-
-        .btn-success { background: rgba(16, 185, 129, 0.15); color: var(--success); border-color: rgba(16, 185, 129, 0.3); }
-        .btn-success:hover { background: rgba(16, 185, 129, 0.25); }
-
-        .btn-warning { background: rgba(245, 158, 11, 0.15); color: var(--warning); border-color: rgba(245, 158, 11, 0.3); }
-        .btn-warning:hover { background: rgba(245, 158, 11, 0.25); }
-
-        .input-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
-        .input-group label { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
-        .input-control {
-            width: 100%;
-            padding: 12px;
-            background: rgba(0,0,0,0.3);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            color: #fff;
-            font-family: var(--font-main);
-            font-size: 0.95rem;
-            transition: 0.2s;
-        }
-        .input-control:focus {
-            outline: none;
-            border-color: var(--primary);
-            box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.2);
-        }
-
-        .badge {
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 0.7rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-        .badge-active { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
-        .badge-locked { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
-        .badge-ringing { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
-
-        /* --- HEADER / NAVBAR --- */
-        .navbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 16px 24px;
-            background: rgba(6, 11, 20, 0.8);
-            backdrop-filter: blur(10px);
-            border-bottom: 1px solid var(--border-color);
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-        .brand-container { display: flex; align-items: center; gap: 12px; }
-        .brand-svg { width: 36px; height: 36px; filter: drop-shadow(0 0 8px rgba(14, 165, 233, 0.5)); }
-        .brand-title {
-            font-size: 1.25rem;
-            font-weight: 800;
-            letter-spacing: 1px;
-            background: linear-gradient(90deg, #38bdf8, #818cf8);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            margin: 0;
-        }
-        .api-status-badge {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            padding: 6px 12px;
-            border-radius: 20px;
-            background: rgba(0,0,0,0.5);
-            border: 1px solid var(--border-color);
-        }
-        .status-dot { width: 8px; height: 8px; border-radius: 50%; }
-        .dot-online { background: var(--success); box-shadow: 0 0 8px var(--success); }
-        .dot-offline { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
-
-        /* --- LOGIN SECTION --- */
-        #loginView {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-        }
-        .login-card { width: 100%; max-width: 400px; }
-        .login-header { text-align: center; margin-bottom: 24px; }
-        .api-display {
-            background: rgba(0,0,0,0.4);
-            padding: 8px 12px;
-            border-radius: 6px;
-            font-family: var(--font-mono);
-            font-size: 0.75rem;
-            color: var(--primary-hover);
-            word-break: break-all;
-            margin-top: 12px;
-            border: 1px solid rgba(56, 189, 248, 0.1);
-        }
-
-        /* --- DASHBOARD --- */
-        #dashboardView {
-            flex: 1;
-            padding: 24px;
-            max-width: 1200px;
-            margin: 0 auto;
-            width: 100%;
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 24px;
-        }
-        @media(min-width: 900px) {
-            #dashboardView { grid-template-columns: 3fr 2fr; }
-        }
-
-        .section-title {
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: var(--primary-hover);
-            margin-bottom: 16px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            border-bottom: 1px solid rgba(56, 189, 248, 0.2);
-            padding-bottom: 8px;
-        }
-
-        /* Device Card */
-        .device-card {
-            background: rgba(0,0,0,0.2);
-            border: 1px solid rgba(255,255,255,0.05);
-            border-radius: 12px;
-            padding: 16px;
-            margin-bottom: 12px;
-        }
-        .device-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
-        .device-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-        .device-actions .btn { padding: 6px 12px; font-size: 0.75rem; flex: 1; min-width: 80px; }
-        
-        .location-box {
-            background: rgba(14, 165, 233, 0.1);
-            border: 1px dashed rgba(14, 165, 233, 0.3);
-            border-radius: 8px;
-            padding: 10px;
-            margin-top: 12px;
-            font-size: 0.85rem;
-        }
-
-        /* Enforcement Controls */
-        .quick-actions { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
-        .quick-actions .btn { flex: 1; }
-
-        /* Audit Logs Table */
-        .table-responsive { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-        th, td { padding: 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.05); }
-        th { color: var(--text-muted); font-weight: 600; }
-        tr:hover { background: rgba(255,255,255,0.02); }
-        
-        .log-risk-high { color: var(--danger); font-weight: bold; }
-        .log-risk-medium { color: var(--warning); font-weight: bold; }
-        .log-risk-low { color: var(--success); }
-    </style>
-
-  <!-- fg-build-1796815284 -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FindGuard</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #1e293b;
+      --accent: #2563eb;
+      --ok-bg: rgba(34, 197, 94, 0.15);
+      --ok-text: #86efac;
+      --err-bg: rgba(239, 68, 68, 0.15);
+      --err-text: #fca5a5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .box {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: 20px; }
+    #apiBadge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-text); border-color: rgba(34,197,94,0.35); }
+    .badge-err { background: var(--err-bg); color: var(--err-text); border-color: rgba(239,68,68,0.35); }
+    .badge-wait { background: rgba(59,130,246,0.15); color: #93c5fd; border-color: rgba(59,130,246,0.35); }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 15px;
+      margin-bottom: 12px;
+    }
+    button[type="submit"] {
+      width: 100%;
+      padding: 11px 14px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #loginStatus {
+      margin-top: 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      min-height: 20px;
+      word-break: break-word;
+    }
+    #dashView { display: none; }
+    .dash-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .btn-out { padding: 7px 11px; border-radius: 7px; border: 1px solid var(--border); background: #1e293b; color: #fff; cursor: pointer; }
+    pre { background: #0f172a; padding: 12px; border-radius: 8px; overflow: auto; font-size: 12px; color: #cbd5e1; }
+  </style>
 </head>
 <body>
-
-    <!-- NAVBAR -->
-    <nav class="navbar">
-        <div class="brand-container">
-            <svg class="brand-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M50 5 L15 20 V50 C15 75 50 95 50 95 C50 95 85 75 85 50 V20 L50 5 Z" stroke="url(#paint0_linear)" stroke-width="6" fill="rgba(14, 165, 233, 0.1)"/>
-                <circle cx="50" cy="50" r="15" stroke="url(#paint0_linear)" stroke-width="4" stroke-dasharray="10 5"/>
-                <path d="M50 50 L70 30" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
-                <circle cx="50" cy="50" r="4" fill="#38bdf8"/>
-                <defs>
-                    <linearGradient id="paint0_linear" x1="15" y1="5" x2="85" y2="95" gradientUnits="userSpaceOnUse">
-                        <stop stop-color="#38bdf8"/>
-                        <stop offset="1" stop-color="#818cf8"/>
-                    </linearGradient>
-                </defs>
-            </svg>
-            <h1 class="brand-title">KHALIDSEC. S.C.W</h1>
-        </div>
-        <div class="api-status-badge">
-            <div id="apiStatusDot" class="status-dot dot-offline"></div>
-            <span id="apiStatusText">API OFFLINE / CORS</span>
-        </div>
-    </nav>
-
-    <!-- LOGIN VIEW -->
+  <div class="box">
     <div id="loginView">
-        <div class="glass-panel login-card">
-            <div class="login-header">
-                <h2 style="font-size: 1.5rem; margin-bottom: 8px;">Security Console</h2>
-                <p class="text-sm" style="color: var(--text-muted);">Ingia kwenye mfumo wa udhibiti</p>
-                <div class="api-display">
-                    API: https://findguard-api-production-5ecb6ccf.up.railway.app
-                </div>
-            </div>
-            
-            <form id="loginForm">
-                <div class="input-group">
-                    <label for="email">Email / Username</label>
-                    <input type="text" id="email" class="input-control" required placeholder="">
-                </div>
-                <div class="input-group">
-                    <label for="password">Password</label>
-                    <input type="password" id="password" class="input-control" required placeholder="••••••••">
-                </div>
-                <button type="submit" class="btn btn-primary" style="width: 100%; margin-bottom: 12px;">
-                    <i data-lucide="log-in" size="18"></i> Ingia Mfumo (Login)
-                </button>
-                <button type="button" id="quickUserBtn" class="btn btn-outline" style="width: 100%;">
-                    <i data-lucide="user-plus" size="18"></i> Jisajili kama Mtumiaji (Quick User)
-                </button>
-          <div id="loginStatus" style="margin-top:10px;font-size:0.85rem;color:#fca5a5;min-height:18px;"></div>
-            <div id="registerBox" class="hidden" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(148,163,184,0.2);">
-                <div class="font-bold text-sm" style="margin-bottom: 8px;">Omba Akaunti Mpya (Hali ya Awali: PENDING)</div>
-                <div class="input-group">
-                    <label for="regEmail">Email</label>
-                    <input type="email" id="regEmail" class="input-control" placeholder="mfano@domain.com">
-                </div>
-                <div class="input-group">
-                    <label for="regPassword">Password</label>
-                    <input type="password" id="regPassword" class="input-control" placeholder="Weka password">
-                </div>
-                <div class="input-group">
-                    <label for="regNote">Maelezo / Kifaa Kilichopotea</label>
-                    <input type="text" id="regNote" class="input-control" placeholder="Mfano: Simu ilipotea jana usiku, naomba msaada...">
-                </div>
-                <button type="button" id="submitRegisterBtn" class="btn btn-primary" style="width: 100%;">Tuma Ombi la Akaunti</button>
-                <div id="registerStatus" class="text-xs mt-1" style="color: var(--text-muted);"></div>
-            </div>
-            </form>
-        </div>
+      <div class="top">
+        <h1>FindGuard</h1>
+        <span id="apiBadge" class="badge-wait" title="Bonyeza kuangalia tena">CHECKING...</span>
+      </div>
+      <form id="loginForm" novalidate>
+        <label for="email">Email / Username</label>
+        <input id="email" name="email" type="text" autocomplete="username" value="admin@findguard.local" required />
+
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" value="AdminStrongPassword123!" required />
+
+        <button id="loginBtn" type="submit">Login</button>
+        <div id="loginStatus"></div>
+      </form>
     </div>
 
-    <!-- DASHBOARD VIEW -->
-    <div id="dashboardView" class="hidden">
-        
-        <!-- LEFT COLUMN: DEVICES -->
-        <div class="flex" style="flex-direction: column; gap: 24px;">
-            <div class="glass-panel">
-                <div class="flex justify-between items-center mb-4">
-                    <div class="flex items-center gap-4">
-                        <div style="width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), #818cf8); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2rem;">
-                            <span id="sessionInitial">A</span>
-                        </div>
-                        <div>
-                            <div class="font-bold" id="sessionEmailDisplay">admin@khalidsec.local</div>
-                            <div class="text-xs" style="color: var(--text-muted);">
-                                Role: <span id="sessionRole" class="font-bold" style="color: var(--primary);"></span> | 
-                                Status: <span id="sessionStatus" class="font-bold" style="color: var(--success);"></span> | 
-                                Commands: <span id="sessionCommands" class="font-bold"></span>
-                            </div>
-                        </div>
-                    </div>
-                    <button id="logoutBtn" class="btn btn-danger">
-                        <i data-lucide="log-out" size="16"></i> Toka (Logout)
-                    </button>
-                </div>
-            </div>
+    <div id="dashView">
+      <div class="dash-head">
+        <h1 style="font-size:18px;">FindGuard Dashboard</h1>
+        <button id="logoutBtn" class="btn-out" type="button">Logout</button>
+      </div>
+      <div id="sessionInfo" style="font-size:13px; color:#86efac; margin-bottom:10px;"></div>
+      <pre id="sessionDump"></pre>
+    </div>
+  </div>
 
-            <div class="glass-panel">
-                <div class="flex justify-between items-center mb-4">
-                    <h3 class="section-title" style="margin: 0; border: none; padding: 0;">
-                        <i data-lucide="smartphone"></i> Usimamizi wa Vifaa
-                    </h3>
-                    <button id="refreshDevicesBtn" class="btn btn-outline text-xs">
-                        <i data-lucide="refresh-cw" size="14"></i> Sasisha Vifaa
-                    </button>
-                </div>
-                
-                <div id="deviceListContainer">
-                    <p class="text-sm text-muted" style="text-align: center;">Inapakia vifaa...</p>
-                </div>
-            </div>
-        </div>
+  <script>
+    const API_BASE = "https://findguard-api-production-5ecb6ccf.up.railway.app";
+    const badge = document.getElementById("apiBadge");
+    const loginForm = document.getElementById("loginForm");
+    const loginBtn = document.getElementById("loginBtn");
+    const loginStatus = document.getElementById("loginStatus");
+    const loginView = document.getElementById("loginView");
+    const dashView = document.getElementById("dashView");
+    const sessionInfo = document.getElementById("sessionInfo");
+    const sessionDump = document.getElementById("sessionDump");
 
-        <!-- RIGHT COLUMN: ENFORCEMENT & LOGS -->
-        <div class="flex" style="flex-direction: column; gap: 24px;">
-            
-            <div class="glass-panel">
-                <h3 class="section-title"><i data-lucide="shield-alert"></i> Udhibiti wa Mtumiaji</h3>
-                
-                <form id="enforcementForm">
-                    <div class="input-group">
-                        <label>User ID (Lengo)</label>
-                        <input type="text" id="enforceUserId" class="input-control" required placeholder="Mfano: 2">
-                    </div>
-                    
-                    <div class="quick-actions">
-                        <button type="button" class="btn btn-warning" onclick="applyQuickAction('SUSPEND')">Stop / Suspend</button>
-                        <button type="button" class="btn btn-danger" onclick="applyQuickAction('BLOCK')">Block Kabisa</button>
-                        <button type="button" class="btn btn-success" onclick="applyQuickAction('ACTIVE')">Weka Active</button>
-                    </div>
+    function setBadge(state, label) {
+      badge.className = state === "ok" ? "badge-ok" : state === "err" ? "badge-err" : "badge-wait";
+      badge.textContent = label;
+    }
 
-                    <div class="input-group">
-                        <label>Account Status</label>
-                        <select id="enforceStatus" class="input-control">
-                            <option value="ACTIVE">ACTIVE</option>
-                            <option value="SUSPENDED">SUSPENDED</option>
-                            <option value="BLOCKED">BLOCKED</option>
-                        </select>
-                    </div>
-                    <div class="input-group">
-                        <label>Can Issue Commands</label>
-                        <select id="enforceCommands" class="input-control">
-                            <option value="true">Ndiyo (True)</option>
-                            <option value="false">Hapana (False)</option>
-                        </select>
-                    </div>
-                    <div class="input-group">
-                        <label>Sababu (Reason)</label>
-                        <input type="text" id="enforceReason" class="input-control" required placeholder="Mfano: Ukiukaji wa sheria...">
-                    </div>
-                    
-                    <button type="submit" class="btn btn-primary" style="width: 100%;">
-                        <i data-lucide="save" size="18"></i> Hifadhi Mabadiliko
-                    </button>
-                </form>
-            </div>
-
-            <div class="glass-panel">
-                <div class="flex justify-between items-center mb-4">
-                    <h3 class="section-title" style="margin: 0; border: none; padding: 0;">
-                        <i data-lucide="file-text"></i> Audit Logs (100 za mwisho)
-                    </h3>
-                    <button id="loadLogsBtn" class="btn btn-outline text-xs">
-                        <i data-lucide="download" size="14"></i> Pakia Logs
-                    </button>
-                </div>
-                <div class="table-responsive">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Action</th>
-                                <th>Risk</th>
-                                <th>IP</th>
-                                <th>Reason</th>
-                            </tr>
-                        </thead>
-                        <tbody id="auditLogsBody">
-                            <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Bonyeza "Pakia Logs" kuona historia.</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-        </div>
-    
-            <div id="approvalPanel" class="glass-panel hidden" style="margin-top: 20px;">
-                <div class="flex justify-between items-center mb-4">
-                    <h3 class="section-title" style="margin: 0;"><i data-lucide="user-check"></i> Maombi ya Akaunti (Pending / Users)</h3>
-                    <button type="button" id="refreshPendingBtn" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.75rem;">Sasisha Maombi</button>
-                </div>
-                <div id="pendingUsersList" class="text-xs" style="display: flex; flex-direction: column; gap: 10px;">Inapakia maombi...</div>
-            </div>
-
-            <div id="supportPanel" class="glass-panel" style="margin-top: 20px;">
-                <div class="flex justify-between items-center mb-4">
-                    <h3 class="section-title" style="margin: 0;"><i data-lucide="message-square"></i> Ujumbe &amp; Ufafanuzi wa Kifaa</h3>
-                    <button type="button" id="refreshMessagesBtn" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.75rem;">Sasisha Ujumbe</button>
-                </div>
-                <div id="adminTargetUserWrap" class="input-group hidden">
-                    <label for="msgTargetUserId">Tuma / Chuja Kwa User ID (Admin)</label>
-                    <input type="number" id="msgTargetUserId" class="input-control" placeholder="Mfano: 2">
-                </div>
-                <div id="supportMessagesList" style="max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; padding: 10px; background: rgba(0,0,0,0.25); border-radius: 8px;">
-                    <div class="text-xs" style="color: var(--text-muted);">Hakuna ujumbe uliopakiwa bado.</div>
-                </div>
-                <div class="input-group">
-                    <label for="supportMsgInput">Andika Ujumbe / Swali</label>
-                    <input type="text" id="supportMsgInput" class="input-control" placeholder="Mfano: Simu ilipotea lini na saa ngapi?">
-                </div>
-                <button type="button" id="sendSupportMsgBtn" class="btn btn-primary" style="width: 100%;">Tuma Ujumbe</button>
-                <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(148,163,184,0.2);">
-                    <label for="feedbackInput" class="text-xs font-bold">Kamilisha &amp; Tuma Feedback kwa Admin</label>
-                    <input type="text" id="feedbackInput" class="input-control" style="margin-top: 6px;" placeholder="Mfano: Nimefanikiwa, asante Admin...">
-                    <button type="button" id="sendFeedbackBtn" class="btn btn-outline" style="width: 100%; margin-top: 8px;">Tuma Feedback ya Kukamilisha</button>
-                </div>
-            </div>
-</div>
-
-    <script>
-        const API_BASE = "https://findguard-api-production-5ecb6ccf.up.railway.app";
-        
-        let authToken = localStorage.getItem('fg_token') || null;
-        let sessionData = JSON.parse(localStorage.getItem('fg_session')) || null;
-
-        function toggleView(isLoggedIn) {
-            if (isLoggedIn) {
-                document.getElementById('loginView').classList.add('hidden');
-                document.getElementById('dashboardView').classList.remove('hidden');
-            } else {
-                document.getElementById('loginView').classList.remove('hidden');
-                document.getElementById('dashboardView').classList.add('hidden');
-            }
-        }
-
-        async function apiFetch(endpoint, options = {}) {
-            const headers = {
-                'Content-Type': 'application/json',
-                ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {}),
-                ...(options.headers || {})
-            };
-            
-            try {
-                const res = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
-                if (!res.ok) {
-                    const errData = await res.json().catch(() => ({}));
-                    throw new Error(errData.message || `HTTP Error: ${res.status}`);
-                }
-                return await res.json();
-            } catch (error) {
-                console.error("API Error:", error);
-                alert(`Hitilafu ya Mtandao/API: ${error.message}`);
-                throw error;
-            }
-        }
-
-        async function checkApiHealth(attempt = 1) {
-      const dot = document.getElementById('apiStatusDot');
-      const text = document.getElementById('apiStatusText');
-      if (text) {
-        text.textContent = attempt > 1 ? `CHECKING API (${attempt})...` : 'CHECKING API...';
-        text.style.color = '#93c5fd';
-      }
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
-      try {
-        const res = await fetch(`${API_BASE}/`, {
-          method: 'GET',
-          mode: 'cors',
-          signal: controller.signal
-        });
-        clearTimeout(timer);
-        if (res.ok || res.status === 404) {
-          if (dot) dot.className = 'status-dot dot-online';
-          if (text) {
-            text.textContent = 'API ONLINE';
-            text.style.color = 'var(--success)';
+    async function pingApi() {
+      setBadge("wait", "CHECKING API...");
+      for (let i = 0; i < 2; i++) {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 8000);
+        try {
+          const r = await fetch(`${API_BASE}/`, { method: "GET", signal: ctrl.signal });
+          clearTimeout(t);
+          if (r.ok) {
+            setBadge("ok", "API ONLINE");
+            return true;
           }
-          return true;
+        } catch (_) {
+          clearTimeout(t);
         }
-        throw new Error('Bad status');
-      } catch (error) {
-        clearTimeout(timer);
-        if (attempt < 2) {
-          await new Promise(r => setTimeout(r, 1200));
-          return checkApiHealth(attempt + 1);
-        }
-        if (dot) dot.className = 'status-dot dot-offline';
-        if (text) {
-          text.textContent = 'API OFFLINE / CORS (Tap to retry)';
-          text.style.color = 'var(--danger)';
-        }
-        return false;
+        if (i === 0) await new Promise((r) => setTimeout(r, 1200));
       }
+      setBadge("err", "API OFFLINE");
+      return false;
     }
-    const statusBadge = document.getElementById('apiStatusText')?.parentElement;
-    if (statusBadge && !statusBadge.dataset.retryBound) {
-      statusBadge.dataset.retryBound = '1';
-      statusBadge.style.cursor = 'pointer';
-      statusBadge.addEventListener('click', () => checkApiHealth(1));
+
+    function showDashboard(payload) {
+      loginView.style.display = "none";
+      dashView.style.display = "block";
+      sessionInfo.textContent = `Umeingia kama: ${payload.user?.email || payload.email || "admin"}`;
+      sessionDump.textContent = JSON.stringify(payload, null, 2);
     }
-    checkApiHealth(1);
 
-        document.getElementById('loginForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const email = document.getElementById('email').value.trim();
-            const password = document.getElementById('password').value.trim();
-
-            try {
-                const data = await apiFetch('/api/v1/auth/login', {
-                    method: 'POST',
-                    body: JSON.stringify({ email, password })
-                });
-                
-                authToken = data.token;
-                sessionData = data.user;
-                
-                localStorage.setItem('fg_token', authToken);
-                localStorage.setItem('fg_session', JSON.stringify(sessionData));
-                
-                initDashboard();
-            } catch (err) {}
-        });
-
-        document.getElementById('logoutBtn').addEventListener('click', () => {
-            localStorage.removeItem('fg_token');
-            localStorage.removeItem('fg_session');
-            authToken = null;
-            sessionData = null;
-            toggleView(false);
-        });
-
-        function initDashboard() {
-            if (!authToken || !sessionData) {
-                toggleView(false);
-                return;
-            }
-            toggleView(true);
-            
-            document.getElementById('sessionEmailDisplay').textContent = sessionData.email || 'N/A';
-            document.getElementById('sessionInitial').textContent = (sessionData.email || 'A')[0].toUpperCase();
-            document.getElementById('sessionRole').textContent = sessionData.role || 'USER';
-            document.getElementById('sessionStatus').textContent = sessionData.account_status || 'ACTIVE';
-            document.getElementById('sessionCommands').textContent = sessionData.can_issue_commands ? 'Allowed' : 'Denied';
-            const isAdmin = String(sessionData.role || '').toUpperCase() === 'ADMIN';
-            const enfForm = document.getElementById('enforcementForm');
-            const enfPanel = enfForm ? enfForm.closest('.glass-panel') : null;
-            if (enfPanel) {
-                enfPanel.style.display = isAdmin ? '' : 'none';
-            }
-            
-            loadDevices();
-        }
-
-        async function loadDevices() {
-            const container = document.getElementById('deviceListContainer');
-            container.innerHTML = '<p class="text-sm" style="text-align: center;">Inapakia...</p>';
-            
-            try {
-                const rawDevices = await apiFetch('/api/v1/devices');
-                const devices = Array.isArray(rawDevices) ? rawDevices : (rawDevices.devices || []);
-                window.__FG_DEVICES = devices;
-
-                if (!devices || devices.length === 0) {
-                    container.innerHTML = '<p class="text-sm text-muted">Hakuna vifaa vilivyosajiliwa.</p>';
-                    return;
-                }
-
-                container.innerHTML = '';
-                devices.forEach(dev => {
-                    const isLocked = Boolean(dev.is_locked) || dev.status === 'LOCKED';
-                    const isRinging = Boolean(dev.ringing) || dev.status === 'RINGING';
-                    let badgeClass = 'badge-active';
-                    let badgeText = dev.is_active === false ? 'Inactive' : 'Active';
-                    if (isLocked) { badgeClass = 'badge-locked'; badgeText = 'Locked'; }
-                    else if (isRinging) { badgeClass = 'badge-ringing'; badgeText = 'Ringing'; }
-
-                    const devId = dev.id ?? dev.device_id;
-                    const devName = dev.device_name || dev.name || 'Kifaa';
-                    const loc = dev.location || {};
-                    const hasCoords = typeof loc.latitude === 'number' && typeof loc.longitude === 'number';
-                    const latText = hasCoords ? Number(loc.latitude).toFixed(5) : '-';
-                    const lngText = hasCoords ? Number(loc.longitude).toFixed(5) : '-';
-                    const batText = typeof loc.battery_level === 'number' ? ` | Betri: ${loc.battery_level}%` : '';
-                    const msgHtml = dev.lost_message ? `<div class="text-xs mt-1" style="color: var(--warning);">Ujumbe: ${dev.lost_message}</div>` : '';
-
-                    const card = document.createElement('div');
-                    card.className = 'device-card';
-                    card.innerHTML = `
-                        <div class="device-header">
-                            <div>
-                                <div class="font-bold">${devName}</div>
-                                <div class="text-xs" style="color: var(--text-muted);">UUID: ${dev.device_uuid || '-'} | ID: ${devId}</div>
-                            </div>
-                            <span class="badge ${badgeClass}">${badgeText}</span>
-                        </div>
-                        ${msgHtml}
-                        <div class="location-box" id="loc-${devId}">
-                            <div class="flex items-center gap-2 text-xs" style="color: var(--primary); margin-bottom: 4px;">
-                                <i data-lucide="map-pin" size="14"></i> Eneo:
-                            </div>
-                            <div class="place-name font-bold" style="font-size: 0.9rem;">${hasCoords ? 'Inatafuta jina la eneo...' : 'Hakuna coordinates za GPS'}</div>
-                            <div class="coords text-xs text-muted font-mono mt-1">Lat: ${latText}, Lng: ${lngText}${batText}</div>
-                        </div>
-                        <div class="device-actions">
-                            <button class="btn btn-outline" onclick="getLocation(${devId})"><i data-lucide="crosshair" size="14"></i> Location</button>
-                            <button class="btn btn-danger" onclick="sendCommand(${devId}, 'LOCK')"><i data-lucide="lock" size="14"></i> LOCK</button>
-                            <button class="btn btn-warning" onclick="sendCommand(${devId}, 'RING')"><i data-lucide="bell" size="14"></i> RING</button>
-                            <button class="btn btn-success" onclick="sendCommand(${devId}, 'UNLOCK')"><i data-lucide="unlock" size="14"></i> UNLOCK</button>
-                        </div>
-                    `;
-                    container.appendChild(card);
-                    if (hasCoords) {
-                        reverseGeocodeBox(devId, loc.latitude, loc.longitude);
-                    }
-                });
-                lucide.createIcons();
-            } catch (err) {
-                container.innerHTML = '<p class="text-sm" style="color: var(--danger);">Imeshindwa kupakia vifaa. Angalia API.</p>';
-            }
-        }
-
-        document.getElementById('refreshDevicesBtn').addEventListener('click', loadDevices);
-
-        async function sendCommand(deviceId, command) {
-            if (!confirm(`Una uhakika unataka kutuma amri ya ${command} kwenye kifaa hiki?`)) return;
-            try {
-                await apiFetch(`/api/v1/devices/${deviceId}/commands`, {
-                    method: 'POST',
-                    body: JSON.stringify({ type: command })
-                });
-                alert(`Amri ya ${command} imetumwa kikamilifu.`);
-                loadDevices();
-            } catch (err) {}
-        }
-
-        
-        async function reverseGeocodeBox(deviceId, lat, lng) {
-            const box = document.getElementById(`loc-${deviceId}`);
-            if (!box) return;
-            const placeEl = box.querySelector('.place-name');
-            if (!placeEl) return;
-            try {
-                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`, {
-                    headers: { "Accept": "application/json" }
-                });
-                const data = await res.json();
-                const addr = data.address || {};
-                const parts = [
-                    addr.road || addr.suburb || addr.neighbourhood,
-                    addr.city || addr.town || addr.village || addr.state_district,
-                    addr.country
-                ].filter(Boolean);
-                placeEl.textContent = parts.length ? parts.join(", ") : (data.display_name || "Eneo halisi");
-                placeEl.style.color = 'var(--success)';
-            } catch (err) {
-                placeEl.textContent = "Imeshindwa kupata jina la eneo";
-                placeEl.style.color = 'var(--warning)';
-            }
-        }
-
-        async function getLocation(deviceId) {
-            const box = document.getElementById(`loc-${deviceId}`);
-            if (!box) return;
-            const stored = (window.__FG_DEVICES || []).find(d => (d.id ?? d.device_id) === deviceId);
-            if (stored && stored.location && typeof stored.location.latitude === 'number' && typeof stored.location.longitude === 'number') {
-                const { latitude: lat, longitude: lng, battery_level: bat } = stored.location;
-                box.innerHTML = `
-                    <div class="flex items-center gap-2 text-xs" style="color: var(--primary); margin-bottom: 4px;">
-                        <i data-lucide="map-pin" size="14"></i> Eneo:
-                    </div>
-                    <div class="place-name font-bold" style="font-size: 0.9rem;">Inatafuta jina la eneo...</div>
-                    <div class="coords text-xs text-muted font-mono mt-1">Lat: ${Number(lat).toFixed(5)}, Lng: ${Number(lng).toFixed(5)}${typeof bat === 'number' ? ` | Betri: ${bat}%` : ''}</div>
-                `;
-                lucide.createIcons();
-                await reverseGeocodeBox(deviceId, lat, lng);
-                return;
-            }
-            
-            box.innerHTML = `<div class="text-xs" style="color: var(--warning);">Inatafuta GPS...</div>`;
-            
-            if (!navigator.geolocation) {
-                box.innerHTML = `<div class="text-xs" style="color: var(--danger);">Kivinjari hakiauni GPS.</div>`;
-                return;
-            }
-
-            navigator.geolocation.getCurrentPosition(async (pos) => {
-                const lat = pos.coords.latitude;
-                const lng = pos.coords.longitude;
-                
-                box.innerHTML = `
-                    <div class="flex items-center gap-2 text-xs" style="color: var(--primary); margin-bottom: 4px;">
-                        <i data-lucide="map-pin" size="14"></i> Eneo:
-                    </div>
-                    <div class="place-name font-bold" style="font-size: 0.9rem;">Inatafuta jina la eneo...</div>
-                    <div class="coords text-xs text-muted font-mono mt-1">Lat: ${lat.toFixed(5)}, Lng: ${lng.toFixed(5)}</div>
-                `;
-                lucide.createIcons();
-
-                try {
-                    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`, {
-                        headers: { "Accept": "application/json" }
-                    });
-                    const data = await res.json();
-                    
-                    const addr = data.address || {};
-                    const parts = [
-                        addr.road || addr.suburb,
-                        addr.city || addr.town || addr.village,
-                        addr.country
-                    ].filter(Boolean);
-                    
-                    const placeName = parts.length ? parts.join(", ") : (data.display_name || "Eneo halisi");
-                    
-                    box.querySelector('.place-name').textContent = placeName;
-                    box.querySelector('.place-name').style.color = 'var(--success)';
-                } catch (err) {
-                    box.querySelector('.place-name').textContent = "Imeshindwa kupata jina la eneo";
-                    box.querySelector('.place-name').style.color = 'var(--danger)';
-                }
-            }, (err) => {
-                box.innerHTML = `<div class="text-xs" style="color: var(--danger);">Ruhusa ya GPS imekataliwa.</div>`;
-            }, { enableHighAccuracy: true, timeout: 10000 });
-        }
-
-        function applyQuickAction(type) {
-            const statusSelect = document.getElementById('enforceStatus');
-            const commandsSelect = document.getElementById('enforceCommands');
-            const reasonInput = document.getElementById('enforceReason');
-
-            if (type === 'SUSPEND') {
-                statusSelect.value = 'SUSPENDED';
-                commandsSelect.value = 'false';
-                reasonInput.value = 'Kusimamishwa kwa muda (Quick Suspend)';
-            } else if (type === 'BLOCK') {
-                statusSelect.value = 'BLOCKED';
-                commandsSelect.value = 'false';
-                reasonInput.value = 'Kuzuiwa kabisa (Quick Block)';
-            } else if (type === 'ACTIVE') {
-                statusSelect.value = 'ACTIVE';
-                commandsSelect.value = 'true';
-                reasonInput.value = 'Kurejeshwa kwenye mfumo (Quick Active)';
-            }
-        }
-
-        document.getElementById('enforcementForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const userId = document.getElementById('enforceUserId').value.trim();
-            if (!userId) { alert('Tafadhali weka User ID (mfano 2).'); return; }
-            const status = document.getElementById('enforceStatus').value;
-            const canCommand = document.getElementById('enforceCommands').value === 'true';
-            const reason = document.getElementById('enforceReason').value;
-
-            try {
-                await apiFetch(`/api/v1/admin/users/${userId}/enforce`, {
-                    method: 'PATCH',
-                    body: JSON.stringify({ 
-                        account_status: status, 
-                        can_issue_commands: canCommand, 
-                        reason: reason 
-                    })
-                });
-                alert('Mabadiliko yamehifadhiwa kikamilifu!');
-                document.getElementById('enforcementForm').reset();
-            } catch (err) {}
-        });
-
-        document.getElementById('loadLogsBtn').addEventListener('click', async () => {
-            const tbody = document.getElementById('auditLogsBody');
-            tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Inapakia logs...</td></tr>';
-            
-            try {
-                const rawLogs = await apiFetch('/api/v1/admin/audit-logs');
-                const logs = Array.isArray(rawLogs) ? rawLogs : (rawLogs.logs || []);
-                
-                if (!logs || logs.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Hakuna logs zilizopatikana.</td></tr>';
-                    return;
-                }
-
-                tbody.innerHTML = '';
-                logs.slice(0, 100).forEach(log => {
-                    const riskVal = log.risk_level || log.risk || 'LOW';
-                    let riskClass = 'log-risk-low';
-                    if (riskVal === 'HIGH') riskClass = 'log-risk-high';
-                    else if (riskVal === 'MEDIUM') riskClass = 'log-risk-medium';
-
-                    const ipVal = log.ip_address || log.ip || '-';
-                    const reasonVal = log.risk_reason || log.reason || (log.device_id ? `Device #${log.device_id}` : '-');
-
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td class="font-bold">${log.action || 'N/A'}</td>
-                        <td class="${riskClass}">${riskVal}</td>
-                        <td class="font-mono text-xs">${ipVal}</td>
-                        <td class="text-xs">${reasonVal}</td>
-                    `;
-                    tbody.appendChild(tr);
-                });
-            } catch (err) {
-                tbody.innerHTML = '<tr><td colspan="4" style="color: var(--danger); text-align: center;">Imeshindwa kupakia logs.</td></tr>';
-            }
-        });
-
-        lucide.createIcons();
-        initDashboard();
-    
-        function escapeHtml(str) {
-            return String(str || '').replace(/[&<>"']/g, (m) => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            }[m]));
-        }
-
-        if (statusEl) {
-                    statusEl.textContent = res.message || 'Akaunti ipo PENDING. Subiri Admin aikubali.';
-                }
-                document.getElementById('regEmail').value = '';
-                document.getElementById('regPassword').value = '';
-                document.getElementById('regNote').value = '';
-            } catch (err) {
-                if (statusEl) statusEl.textContent = err.message || 'Imeshindwa kujisajili.';
-            }
-        });
-
-        async function loadPendingUsers() {
-            const wrap = document.getElementById('pendingUsersList');
-            if (!wrap) return;
-            try {
-                const data = await apiFetch('/api/v1/admin/pending-users');
-                const list = Array.isArray(data) ? data : (data.users || []);
-                if (!list.length) {
-                    wrap.innerHTML = '<div style="color: var(--text-muted);">Hakuna watumiaji wa kawaida kwa sasa.</div>';
-                    return;
-                }
-                wrap.innerHTML = list.map((u) => `
-                    <div style="padding: 10px; border: 1px solid rgba(148,163,184,0.2); border-radius: 8px; background: rgba(15,23,42,0.5);">
-                        <div class="font-bold">ID: ${u.id} — ${escapeHtml(u.email)}</div>
-                        <div style="color: var(--text-muted); margin-top: 2px;">Status: <b>${escapeHtml(u.account_status)}</b> | Commands: ${u.can_issue_commands ? 'Allowed' : 'Denied'} | Logged In: <b>${u.has_logged_in ? 'Ndiyo' : 'Hapana'}</b></div>
-                        ${u.registration_note ? `<div style="margin-top: 4px;">Maelezo: ${escapeHtml(u.registration_note)}</div>` : ''}
-                        ${u.feedback ? `<div style="margin-top: 4px; color: #34d399;">Feedback: ${escapeHtml(u.feedback)}</div>` : ''}
-                        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;">
-                            <button type="button" class="btn btn-primary" style="padding: 5px 10px; font-size: 0.75rem;" onclick="decideUser(${u.id}, 'APPROVE')">Approve</button>
-                            <button type="button" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.75rem;" onclick="decideUser(${u.id}, 'REJECT')">Reject</button>
-                            <button type="button" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.75rem;" onclick="selectMsgTarget(${u.id})">Ujumbe</button>
-                            <button type="button" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.75rem; border-color: rgba(239,68,68,0.6); color: #f87171;" onclick="deleteUser(${u.id}, '${escapeHtml(u.email)}')">Futa Kabisa</button>
-                        </div>
-                    </div>
-                `).join('');
-            } catch (err) {
-                wrap.innerHTML = `<div style="color: var(--danger);">${escapeHtml(err.message)}</div>`;
-            }
-        }
-
-        window.decideUser = async function(userId, decision) {
-            try {
-                await apiFetch(`/api/v1/admin/users/${userId}/decision`, {
-                    method: 'POST',
-                    body: JSON.stringify({ decision })
-                });
-                alert(`Uamuzi wa ${decision} umehifadhiwa kwa User #${userId}.`);
-                loadPendingUsers();
-            } catch (err) {}
-        };
-
-        window.selectMsgTarget = function(userId) {
-            const inp = document.getElementById('msgTargetUserId');
-            if (inp) inp.value = String(userId);
-            loadSupportMessages();
-        };
-
-        async function loadSupportMessages() {
-            const box = document.getElementById('supportMessagesList');
-            if (!box) return;
-            const isAdmin = String(sessionData?.role || '').toUpperCase() === 'ADMIN';
-            const targetId = isAdmin ? document.getElementById('msgTargetUserId')?.value.trim() : '';
-            const q = targetId ? `?userId=${encodeURIComponent(targetId)}` : '';
-            try {
-                const data = await apiFetch(`/api/v1/support/messages${q}`);
-                const msgs = Array.isArray(data) ? data : (data.messages || []);
-                if (!msgs.length) {
-                    box.innerHTML = '<div class="text-xs" style="color: var(--text-muted);">Hakuna ujumbe bado.</div>';
-                    return;
-                }
-                box.innerHTML = msgs.map((m) => `
-                    <div style="padding: 8px; border-radius: 6px; background: rgba(30,41,59,0.7);">
-                        <div class="text-xs font-bold">${escapeHtml(m.sender_role)} (User #${m.user_id} - ${escapeHtml(m.user_email)})</div>
-                        <div class="text-xs" style="margin-top: 2px;">${escapeHtml(m.text)}</div>
-                    </div>
-                `).join('');
-            } catch (err) {
-                box.innerHTML = `<div class="text-xs" style="color: var(--danger);">${escapeHtml(err.message)}</div>`;
-            }
-        }
-
-        document.getElementById('refreshPendingBtn')?.addEventListener('click', loadPendingUsers);
-        document.getElementById('refreshMessagesBtn')?.addEventListener('click', loadSupportMessages);
-        document.getElementById('sendSupportMsgBtn')?.addEventListener('click', async () => {
-            const text = document.getElementById('supportMsgInput')?.value.trim();
-            const isAdmin = String(sessionData?.role || '').toUpperCase() === 'ADMIN';
-            const targetUserId = isAdmin ? Number(document.getElementById('msgTargetUserId')?.value.trim() || 0) : undefined;
-            if (!text) return;
-            try {
-                await apiFetch('/api/v1/support/messages', {
-                    method: 'POST',
-                    body: JSON.stringify({ text, ...(targetUserId ? { target_user_id: targetUserId } : {}) })
-                });
-                document.getElementById('supportMsgInput').value = '';
-                loadSupportMessages();
-            } catch (err) {}
-        });
-
-        const _origInitDashboard = typeof initDashboard === 'function' ? initDashboard : null;
-        if (_origInitDashboard) {
-            initDashboard = function() {
-                _origInitDashboard();
-                const isAdmin = String(sessionData?.role || '').toUpperCase() === 'ADMIN';
-                document.getElementById('approvalPanel')?.classList.toggle('hidden', !isAdmin);
-                document.getElementById('adminTargetUserWrap')?.classList.toggle('hidden', !isAdmin);
-                if (isAdmin) loadPendingUsers();
-                loadSupportMessages();
-            };
-        }
-
-
-        window.deleteUser = async function(userId, emailText) {
-            if (!confirm(`Una uhakika unataka kumfuta kabisa mtumiaji ${emailText} (ID #${userId})?`)) return;
-            try {
-                await apiFetch(`/api/v1/admin/users/${userId}`, { method: 'DELETE' });
-                alert(`Akaunti ya ${emailText} imefutwa kabisa.`);
-                loadPendingUsers();
-            } catch (err) {}
-        };
-
-        document.getElementById('sendFeedbackBtn')?.addEventListener('click', async () => {
-            const fb = document.getElementById('feedbackInput')?.value.trim();
-            if (!fb) {
-                alert('Andika feedback yako kwanza.');
-                return;
-            }
-            try {
-                await apiFetch('/api/v1/support/feedback', {
-                    method: 'POST',
-                    body: JSON.stringify({ feedback: fb })
-                });
-                document.getElementById('feedbackInput').value = '';
-                alert('Asante! Feedback yako imetumwa kwa Admin.');
-                loadSupportMessages();
-            } catch (err) {}
-        });
-
-
-        function escapeHtml(str) {
-            return String(str || '').replace(/[&<>"']/g, (m) => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            }[m]));
-        }
-
-        if (statusEl) {
-                    statusEl.textContent = res.message || 'Akaunti imesajiliwa na ipo PENDING. Subiri Admin aikubali.';
-                }
-                document.getElementById('regEmail').value = '';
-                document.getElementById('regPassword').value = '';
-                document.getElementById('regNote').value = '';
-            } catch (err) {
-                if (statusEl) statusEl.textContent = err.message || 'Imeshindwa kujisajili.';
-            }
-        });
-
-        async function loadPendingUsers() {
-            const wrap = document.getElementById('pendingUsersList');
-            if (!wrap) return;
-            try {
-                const data = await apiFetch('/api/v1/admin/pending-users');
-                const list = Array.isArray(data) ? data : (data.users || []);
-                if (!list.length) {
-                    wrap.innerHTML = '<div style="color: var(--text-muted);">Hakuna watumiaji wa kawaida kwa sasa.</div>';
-                    return;
-                }
-                wrap.innerHTML = list.map((u) => `
-                    <div style="padding: 10px; border: 1px solid rgba(148,163,184,0.2); border-radius: 8px; background: rgba(15,23,42,0.5);">
-                        <div class="font-bold">ID: ${u.id} — ${escapeHtml(u.email)}</div>
-                        <div style="color: var(--text-muted); margin-top: 2px;">Status: <b>${escapeHtml(u.account_status)}</b> | Commands: ${u.can_issue_commands ? 'Allowed' : 'Denied'} | Logged In: <b>${u.has_logged_in ? 'Ndiyo' : 'Hapana'}</b></div>
-                        ${u.registration_note ? `<div style="margin-top: 4px;">Maelezo: ${escapeHtml(u.registration_note)}</div>` : ''}
-                        ${u.feedback ? `<div style="margin-top: 4px; color: #34d399;">Feedback: ${escapeHtml(u.feedback)}</div>` : ''}
-                        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;">
-                            <button type="button" class="btn btn-primary" style="padding: 5px 10px; font-size: 0.75rem;" onclick="decideUser(${u.id}, 'APPROVE')">Approve</button>
-                            <button type="button" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.75rem;" onclick="decideUser(${u.id}, 'REJECT')">Reject</button>
-                            <button type="button" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.75rem;" onclick="selectMsgTarget(${u.id})">Ujumbe</button>
-                            <button type="button" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.75rem; border-color: rgba(239,68,68,0.6); color: #f87171;" onclick="deleteUser(${u.id}, '${escapeHtml(u.email)}')">Futa Kabisa</button>
-                        </div>
-                    </div>
-                `).join('');
-            } catch (err) {
-                wrap.innerHTML = `<div style="color: var(--danger);">${escapeHtml(err.message)}</div>`;
-            }
-        }
-
-        window.decideUser = async function(userId, decision) {
-            try {
-                await apiFetch(`/api/v1/admin/users/${userId}/decision`, {
-                    method: 'POST',
-                    body: JSON.stringify({ decision })
-                });
-                alert(`Uamuzi wa ${decision} umehifadhiwa kwa User #${userId}.`);
-                loadPendingUsers();
-            } catch (err) {}
-        };
-
-        window.deleteUser = async function(userId, emailText) {
-            if (!confirm(`Una uhakika unataka kumfuta kabisa mtumiaji ${emailText} (ID #${userId})?`)) return;
-            try {
-                await apiFetch(`/api/v1/admin/users/${userId}`, { method: 'DELETE' });
-                alert(`Akaunti ya ${emailText} imefutwa kabisa.`);
-                loadPendingUsers();
-            } catch (err) {}
-        };
-
-        window.selectMsgTarget = function(userId) {
-            const inp = document.getElementById('msgTargetUserId');
-            if (inp) inp.value = String(userId);
-            loadSupportMessages();
-        };
-
-        async function loadSupportMessages() {
-            const box = document.getElementById('supportMessagesList');
-            if (!box) return;
-            const isAdmin = String(sessionData?.role || '').toUpperCase() === 'ADMIN';
-            const targetId = isAdmin ? document.getElementById('msgTargetUserId')?.value.trim() : '';
-            const q = targetId ? `?userId=${encodeURIComponent(targetId)}` : '';
-            try {
-                const data = await apiFetch(`/api/v1/support/messages${q}`);
-                const msgs = Array.isArray(data) ? data : (data.messages || []);
-                if (!msgs.length) {
-                    box.innerHTML = '<div class="text-xs" style="color: var(--text-muted);">Hakuna ujumbe bado.</div>';
-                    return;
-                }
-                box.innerHTML = msgs.map((m) => `
-                    <div style="padding: 8px; border-radius: 6px; background: rgba(30,41,59,0.7);">
-                        <div class="text-xs font-bold">${escapeHtml(m.sender_role)} (User #${m.user_id} - ${escapeHtml(m.user_email)})</div>
-                        <div class="text-xs" style="margin-top: 2px;">${escapeHtml(m.text)}</div>
-                    </div>
-                `).join('');
-            } catch (err) {
-                box.innerHTML = `<div class="text-xs" style="color: var(--danger);">${escapeHtml(err.message)}</div>`;
-            }
-        }
-
-        function syncAdminAndSupportPanels() {
-            if (!sessionData) return;
-            const isAdmin = String(sessionData.role || '').toUpperCase() === 'ADMIN';
-            document.getElementById('approvalPanel')?.classList.toggle('hidden', !isAdmin);
-            document.getElementById('adminTargetUserWrap')?.classList.toggle('hidden', !isAdmin);
-            if (isAdmin) loadPendingUsers();
-            loadSupportMessages();
-        }
-
-        document.getElementById('refreshPendingBtn')?.addEventListener('click', loadPendingUsers);
-        document.getElementById('refreshMessagesBtn')?.addEventListener('click', loadSupportMessages);
-        document.getElementById('sendSupportMsgBtn')?.addEventListener('click', async () => {
-            const text = document.getElementById('supportMsgInput')?.value.trim();
-            const isAdmin = String(sessionData?.role || '').toUpperCase() === 'ADMIN';
-            const targetUserId = isAdmin ? Number(document.getElementById('msgTargetUserId')?.value.trim() || 0) : undefined;
-            if (!text) return;
-            try {
-                await apiFetch('/api/v1/support/messages', {
-                    method: 'POST',
-                    body: JSON.stringify({ text, ...(targetUserId ? { target_user_id: targetUserId } : {}) })
-                });
-                document.getElementById('supportMsgInput').value = '';
-                loadSupportMessages();
-            } catch (err) {}
-        });
-
-        document.getElementById('sendFeedbackBtn')?.addEventListener('click', async () => {
-            const fb = document.getElementById('feedbackInput')?.value.trim();
-            if (!fb) {
-                alert('Andika feedback yako kwanza.');
-                return;
-            }
-            try {
-                await apiFetch('/api/v1/support/feedback', {
-                    method: 'POST',
-                    body: JSON.stringify({ feedback: fb })
-                });
-                document.getElementById('feedbackInput').value = '';
-                alert('Asante! Feedback yako imetumwa kwa Admin.');
-                loadSupportMessages();
-            } catch (err) {}
-        });
-
-        setInterval(() => {
-            if (typeof sessionData !== 'undefined' && sessionData) {
-                const appPanel = document.getElementById('approvalPanel');
-                const isAdmin = String(sessionData.role || '').toUpperCase() === 'ADMIN';
-                if (appPanel && appPanel.classList.contains('hidden') === isAdmin) {
-                    syncAdminAndSupportPanels();
-                }
-            }
-        }, 1200);
-
-
-        window.__FG_USER_POS = window.__FG_USER_POS || null;
-
-        function computeDistanceMeters(lat1, lng1, lat2, lng2) {
-            if (window.L && typeof L.latLng === 'function') {
-                return Math.round(L.latLng(lat1, lng1).distanceTo([lat2, lng2]));
-            }
-            const R = 6371000;
-            const toRad = (d) => (d * Math.PI) / 180;
-            const dLat = toRad(lat2 - lat1);
-            const dLng = toRad(lng2 - lng1);
-            const a =
-                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
-                Math.sin(dLng / 2) * Math.sin(dLng / 2);
-            return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-        }
-
-        function formatDistanceText(meters) {
-            if (typeof meters !== 'number' || Number.isNaN(meters)) return 'Inasubiri GPS yako...';
-            if (meters < 1000) return `Mita ${meters} m`;
-            return `${(meters / 1000).toFixed(2)} km (Mita ${meters.toLocaleString()} m)`;
-        }
-
-        function updateDeviceDistanceBox(deviceId, devLat, devLng) {
-            const box = document.getElementById(`loc-${deviceId}`);
-            if (!box || typeof devLat !== 'number' || typeof devLng !== 'number') return;
-
-            let distEl = document.getElementById(`dist-${deviceId}`);
-            if (!distEl) {
-                distEl = document.createElement('div');
-                distEl.id = `dist-${deviceId}`;
-                distEl.className = 'text-xs';
-                distEl.style.cssText = 'margin-top: 6px; font-weight: 600; color: #38bdf8;';
-                box.appendChild(distEl);
-            }
-
-            if (!window.__FG_USER_POS) {
-                distEl.textContent = 'Umbali: Inapata GPS yako ili kukokotoa mita...';
-                if (navigator.geolocation) {
-                    navigator.geolocation.getCurrentPosition(
-                        (pos) => {
-                            window.__FG_USER_POS = {
-                                lat: pos.coords.latitude,
-                                lng: pos.coords.longitude
-                            };
-                            refreshAllDistances();
-                        },
-                        () => {
-                            distEl.textContent = 'Umbali: Washa Location/GPS ya simu yako kuona mita.';
-                        },
-                        { enableHighAccuracy: true, timeout: 8000 }
-                    );
-                }
-                return;
-            }
-
-            const meters = computeDistanceMeters(
-                window.__FG_USER_POS.lat,
-                window.__FG_USER_POS.lng,
-                devLat,
-                devLng
-            );
-            distEl.textContent = `Umbali wako hadi kifaa: ${formatDistanceText(meters)}`;
-
-            const map = window.__FG_MAPS && window.__FG_MAPS[deviceId];
-            if (map && window.L) {
-                const uLat = window.__FG_USER_POS.lat;
-                const uLng = window.__FG_USER_POS.lng;
-                L.circleMarker([uLat, uLng], { radius: 6, color: '#22c55e', fillOpacity: 0.9 })
-                    .addTo(map)
-                    .bindPopup('Eneo lako la sasa');
-                L.polyline([[uLat, uLng], [devLat, devLng]], { color: '#38bdf8', weight: 3, dashArray: '6,6' })
-                    .addTo(map);
-                map.fitBounds([[uLat, uLng], [devLat, devLng]], { padding: [25, 25] });
-            }
-        }
-
-        function refreshAllDistances() {
-            const list = window.__FG_DEVICES || [];
-            list.forEach((d) => {
-                const devId = d.id ?? d.device_id;
-                const loc = d.location || {};
-                if (devId != null && typeof loc.latitude === 'number' && typeof loc.longitude === 'number') {
-                    updateDeviceDistanceBox(devId, loc.latitude, loc.longitude);
-                }
-            });
-        }
-
-
-        const data = await res.json().catch(() => ({}));
-                if (!res.ok) {
-                    if (statusEl) statusEl.textContent = data.error || 'Imeshindwa kusajili akaunti.';
-                    return;
-                }
-                if (statusEl) {
-                    statusEl.textContent = data.message || 'Akaunti imesajiliwa na ipo PENDING. Subiri Admin aikubali.';
-                }
-            } catch (err) {
-                if (statusEl) statusEl.textContent = 'Hitilafu ya mtandao wakati wa kutuma ombi.';
-            }
-        });
-
-
-const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-            if (statusEl) statusEl.textContent = data.error || 'Imeshindwa kusajili akaunti.';
-            return;
-        }
-        if (statusEl) {
-            statusEl.textContent = data.message || 'Akaunti imesajiliwa na ipo PENDING. Subiri Admin aikubali.';
-        }
-        if (document.getElementById('regEmail')) document.getElementById('regEmail').value = '';
-        if (document.getElementById('regPassword')) document.getElementById('regPassword').value = '';
-        if (document.getElementById('regNote')) document.getElementById('regNote').value = '';
-    } catch (err) {
-        if (statusEl) statusEl.textContent = 'Hitilafu ya mtandao wakati wa kutuma ombi.';
+    function showLogin() {
+      dashView.style.display = "none";
+      loginView.style.display = "block";
+      pingApi();
     }
-});
 
-</script>
+    badge.addEventListener("click", () => pingApi());
 
-<script>
-(function () {
-  const quickBtn = document.getElementById('quickUserBtn');
-  const regBox = document.getElementById('registerBox');
-  const submitBtn = document.getElementById('submitRegisterBtn');
-
-  if (quickBtn && regBox) {
-    quickBtn.addEventListener('click', function (e) {
-      e.preventDefault();
-      regBox.classList.remove('hidden');
-      regBox.style.display = 'block';
-      const emailInput = document.getElementById('regEmail');
-      if (emailInput) emailInput.focus();
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      localStorage.removeItem("fg_auth");
+      showLogin();
     });
-  }
 
-  if (submitBtn) {
-    submitBtn.addEventListener('click', async function (e) {
+    loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const emailEl = document.getElementById('regEmail') || document.getElementById('email');
-      const passEl = document.getElementById('regPassword') || document.getElementById('password');
-      const noteEl = document.getElementById('regNote');
-      const statusEl = document.getElementById('registerStatus');
+      e.stopImmediatePropagation();
 
-      const email = emailEl ? emailEl.value.trim() : '';
-      const password = passEl ? passEl.value.trim() : '';
-      const note = noteEl ? noteEl.value.trim() : '';
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
 
       if (!email || !password) {
-        if (statusEl) statusEl.textContent = 'Weka email na password kwanza.';
+        loginStatus.style.color = "var(--err-text)";
+        loginStatus.textContent = "Jaza email na password kwanza.";
         return;
       }
 
-      if (statusEl) statusEl.textContent = 'Inatuma ombi la akaunti (PENDING)...';
+      loginBtn.disabled = true;
+      loginStatus.style.color = "#93c5fd";
+      loginStatus.textContent = "Inatuma ombi la kuingia...";
+
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 12000);
 
       try {
-        const base = typeof API_BASE !== 'undefined' ? API_BASE : 'https://findguard-api-production-5ecb6ccf.up.railway.app';
-        const res = await fetch(base + '/api/v1/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email, password: password, note: note })
+        const res = await fetch(`${API_BASE}/api/v1/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+          signal: ctrl.signal
         });
-        const data = await res.json().catch(function () { return {}; });
+        clearTimeout(t);
+
+        const rawText = await res.text();
+        let data = {};
+        try { data = JSON.parse(rawText); } catch (_) { data = { raw: rawText }; }
+
         if (!res.ok) {
-          if (statusEl) statusEl.textContent = data.error || 'Imeshindwa kusajili akaunti.';
+          loginStatus.style.color = "var(--err-text)";
+          loginStatus.textContent = data.message || data.error || `HTTP ${res.status}: ${rawText.slice(0, 140)}`;
+          loginBtn.disabled = false;
           return;
         }
-        if (statusEl) {
-          statusEl.textContent = data.message || 'Akaunti imesajiliwa na ipo PENDING. Subiri Admin aikubali.';
-        }
-        if (emailEl && emailEl.id === 'regEmail') emailEl.value = '';
-        if (passEl && passEl.id === 'regPassword') passEl.value = '';
-        if (noteEl) noteEl.value = '';
+
+        const saved = { email, ...data };
+        localStorage.setItem("fg_auth", JSON.stringify(saved));
+        loginStatus.style.color = "var(--ok-text)";
+        loginStatus.textContent = "Imefanikiwa! Inafungua dashboard...";
+        showDashboard(saved);
       } catch (err) {
-        if (statusEl) statusEl.textContent = 'Hitilafu ya mtandao wakati wa kutuma ombi.';
+        clearTimeout(t);
+        loginStatus.style.color = "var(--err-text)";
+        loginStatus.textContent = err.name === "AbortError"
+          ? "Ombi limechukua muda mrefu (timeout)."
+          : `Imeshindwa kufikia API: ${err.message}`;
+      } finally {
+        loginBtn.disabled = false;
       }
     });
-  }
-})();
-</script>
 
-
-
-<script>
-window.addEventListener('DOMContentLoaded', function () {
-  const quickBtn = document.getElementById('quickUserBtn');
-  const regBox = document.getElementById('registerBox');
-  const submitBtn = document.getElementById('submitRegisterBtn');
-
-  function openRegBox() {
-    if (regBox) {
-      regBox.classList.remove('hidden');
-      regBox.style.setProperty('display', 'block', 'important');
-    }
-    const em = document.getElementById('regEmail');
-    if (em) em.focus();
-  }
-
-  if (quickBtn) {
-    quickBtn.onclick = function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      openRegBox();
-    };
-  }
-
-  if (submitBtn) {
-    submitBtn.onclick = async function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      openRegBox();
-
-      const email = (document.getElementById('regEmail')?.value || document.getElementById('email')?.value || '').trim();
-      const password = (document.getElementById('regPassword')?.value || document.getElementById('password')?.value || '').trim();
-      const note = (document.getElementById('regNote')?.value || '').trim();
-      const statusEl = document.getElementById('registerStatus');
-
-      if (!email || !password) {
-        if (statusEl) statusEl.textContent = 'Weka email na password kwanza.';
-        return;
-      }
-
-      if (statusEl) statusEl.textContent = 'Inatuma ombi la akaunti (PENDING)...';
-
+    const existing = localStorage.getItem("fg_auth");
+    if (existing) {
       try {
-        const apiBase = (typeof API_BASE !== 'undefined' && API_BASE)
-          ? API_BASE
-          : 'https://findguard-api-production-5ecb6ccf.up.railway.app';
-
-        const res = await fetch(apiBase + '/api/v1/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email, password: password, note: note })
-        });
-
-        const data = await res.json().catch(function () { return {}; });
-        if (!res.ok) {
-          if (statusEl) statusEl.textContent = data.error || 'Imeshindwa kusajili akaunti.';
-          return;
-        }
-
-        if (statusEl) {
-          statusEl.textContent = data.message || 'Akaunti imesajiliwa na ipo PENDING. Subiri Admin aikubali.';
-        }
-        if (document.getElementById('regEmail')) document.getElementById('regEmail').value = '';
-        if (document.getElementById('regPassword')) document.getElementById('regPassword').value = '';
-        if (document.getElementById('regNote')) document.getElementById('regNote').value = '';
-      } catch (err) {
-        if (statusEl) statusEl.textContent = 'Hitilafu ya mtandao wakati wa kutuma ombi.';
+        showDashboard(JSON.parse(existing));
+      } catch (_) {
+        localStorage.removeItem("fg_auth");
+        pingApi();
       }
-    };
-  }
-});
-</script>
-
-
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-  var quickBtn = document.getElementById('quickUserBtn');
-  var regBox = document.getElementById('registerBox');
-  var submitBtn = document.getElementById('submitRegisterBtn');
-
-  function openRegisterBox() {
-    if (regBox) {
-      regBox.classList.remove('hidden');
-      regBox.style.setProperty('display', 'block', 'important');
+    } else {
+      pingApi();
     }
-    var emailInput = document.getElementById('regEmail');
-    if (emailInput) emailInput.focus();
-  }
-
-  if (quickBtn) {
-    quickBtn.onclick = function (e) {
-      if (e) e.preventDefault();
-      openRegisterBox();
-    };
-  }
-
-  if (submitBtn) {
-    submitBtn.onclick = async function (e) {
-      if (e) e.preventDefault();
-      openRegisterBox();
-
-      var regEmailEl = document.getElementById('regEmail') || document.getElementById('email');
-      var regPassEl = document.getElementById('regPassword') || document.getElementById('password');
-      var regNoteEl = document.getElementById('regNote');
-      var statusEl = document.getElementById('registerStatus');
-
-      var email = regEmailEl && regEmailEl.value ? regEmailEl.value.trim() : '';
-      var password = regPassEl && regPassEl.value ? regPassEl.value.trim() : '';
-      var note = regNoteEl && regNoteEl.value ? regNoteEl.value.trim() : '';
-
-      if (!email || !password) {
-        if (statusEl) statusEl.textContent = 'Weka email na password kwanza.';
-        return;
-      }
-
-      if (statusEl) statusEl.textContent = 'Inatuma ombi la akaunti (PENDING)...';
-
-      try {
-        var baseUrl = (typeof API_BASE !== 'undefined' && API_BASE)
-          ? API_BASE
-          : 'https://findguard-api-production-5ecb6ccf.up.railway.app';
-
-        var res = await fetch(baseUrl + '/api/v1/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email, password: password, note: note })
-        });
-
-        var data = await res.json().catch(function () { return {}; });
-        if (!res.ok) {
-          if (statusEl) statusEl.textContent = data.error || 'Imeshindwa kusajili akaunti.';
-          return;
-        }
-
-        if (statusEl) {
-          statusEl.textContent = data.message || 'Akaunti imesajiliwa na ipo PENDING. Subiri Admin aikubali.';
-        }
-        if (document.getElementById('regEmail')) document.getElementById('regEmail').value = '';
-        if (document.getElementById('regPassword')) document.getElementById('regPassword').value = '';
-        if (document.getElementById('regNote')) document.getElementById('regNote').value = '';
-      } catch (err) {
-        if (statusEl) statusEl.textContent = 'Hitilafu ya mtandao wakati wa kutuma ombi.';
-      }
-    };
-  }
-});
-</script>
-
+  </script>
 </body>
 </html>
