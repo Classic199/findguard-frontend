@@ -504,10 +504,9 @@
             } catch (err) {}
         });
 
-        document.getElementById('quickUserBtn').addEventListener('click', async () => {
-            document.getElementById('email').value = 'khalid@example.com';
-            document.getElementById('password').value = 'UserPass123!';
-            document.getElementById('loginForm').requestSubmit();
+        document.getElementById('quickUserBtn').addEventListener('click', () => {
+            alert("Ingiza email na password ya akaunti yako kwenye fomu ya Login. Ikiwa huna akaunti, wasiliana na Admin.");
+            document.getElementById('email')?.focus();
         });
 
         document.getElementById('logoutBtn').addEventListener('click', () => {
@@ -530,6 +529,12 @@
             document.getElementById('sessionRole').textContent = sessionData.role || 'USER';
             document.getElementById('sessionStatus').textContent = sessionData.account_status || 'ACTIVE';
             document.getElementById('sessionCommands').textContent = sessionData.can_issue_commands ? 'Allowed' : 'Denied';
+            const isAdmin = String(sessionData.role || '').toUpperCase() === 'ADMIN';
+            const enfForm = document.getElementById('enforcementForm');
+            const enfPanel = enfForm ? enfForm.closest('.glass-panel') : null;
+            if (enfPanel) {
+                enfPanel.style.display = isAdmin ? '' : 'none';
+            }
             
             loadDevices();
         }
@@ -727,7 +732,8 @@
 
         document.getElementById('enforcementForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const userId = document.getElementById('enforceUserId').value;
+            const userId = document.getElementById('enforceUserId').value.trim();
+            if (!userId) { alert('Tafadhali weka User ID (mfano 2).'); return; }
             const status = document.getElementById('enforceStatus').value;
             const canCommand = document.getElementById('enforceCommands').value === 'true';
             const reason = document.getElementById('enforceReason').value;
