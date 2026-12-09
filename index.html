@@ -477,22 +477,40 @@
             <div id="userDeviceSetupCard" class="glass-panel" style="margin-top: 20px;">
                 <h3 class="section-title" style="margin: 0 0 12px 0;"><i data-lucide="smartphone"></i> Sajili / Weka Taarifa za Kifaa Chako</h3>
                 <div class="input-group">
-                    <label for="userDevName">Jina la Kifaa</label>
-                    <input type="text" id="userDevName" class="input-control" placeholder="Mfano: Samsung Galaxy A55 / Tecno Camon 30">
+                    <label for="userDevEmail">Email ya Kifaa / Akaunti (Lazima)</label>
+                    <input type="email" id="userDevEmail" class="input-control" required placeholder="Mfano: mtumiaji@gmail.com">
                 </div>
                 <div class="input-group">
-                    <label for="userDevUuid">UUID / Kitambulisho cha Kifaa (Hiari)</label>
-                    <input type="text" id="userDevUuid" class="input-control" placeholder="Mfano: imei-358910001 / fg-dev-09">
+                    <label for="userDevImei">IMEI ya Simu (Inapendekezwa)</label>
+                    <input type="text" id="userDevImei" class="input-control" placeholder="Mfano: 358910098765432">
+                </div>
+                <div class="input-group">
+                    <label for="userDevName">Jina la Kifaa (Hiari)</label>
+                    <input type="text" id="userDevName" class="input-control" placeholder="Hiari — mfano: Samsung A55 / Tecno Camon 30">
                 </div>
                 <div class="input-group">
                     <label for="userDevNote">Maelezo ya Kifaa / Eneo la Mwisho (Hiari)</label>
-                    <input type="text" id="userDevNote" class="input-control" placeholder="Mfano: Kiliachwa mezani au kilipotea Kariakoo">
+                    <input type="text" id="userDevNote" class="input-control" placeholder="Mfano: Kilipotea jana, eneo la mwisho...">
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <button type="button" id="saveUserDeviceBtn" class="btn btn-primary" style="flex: 1;">Hifadhi &amp; Fuatilia Kifaa</button>
                     <button type="button" id="useMyGpsForDeviceBtn" class="btn btn-outline">Tumia GPS Yangu</button>
                 </div>
                 <div id="userDeviceMsg" class="text-xs mt-1" style="color: var(--text-muted);"></div>
+            </div>
+
+            <div id="deviceRecoveryLookupCard" class="glass-panel" style="margin-top: 20px;">
+                <h3 class="section-title" style="margin: 0 0 12px 0;"><i data-lucide="search"></i> Kagua Kifaa Kilichopotea Kwa Email</h3>
+                <div class="input-group">
+                    <label for="lookupEmail">Email ya Kifaa Kilichopotea (Lazima)</label>
+                    <input type="email" id="lookupEmail" class="input-control" placeholder="Mfano: mtumiaji@gmail.com">
+                </div>
+                <div class="input-group">
+                    <label for="lookupPassword">Password ya Uthibitisho</label>
+                    <input type="password" id="lookupPassword" class="input-control" placeholder="Weka password">
+                </div>
+                <button type="button" id="runDeviceLookupBtn" class="btn btn-primary" style="width: 100%;">Kagua Hali &amp; Mahali pa Kifaa</button>
+                <div id="lookupResultBox" class="text-xs" style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;"></div>
             </div>
 </div>
 
@@ -1315,19 +1333,22 @@
         });
 
         document.getElementById('saveUserDeviceBtn')?.addEventListener('click', async () => {
+            const device_email = document.getElementById('userDevEmail')?.value.trim();
+            const imei = document.getElementById('userDevImei')?.value.trim();
             const device_name = document.getElementById('userDevName')?.value.trim();
-            const device_uuid = document.getElementById('userDevUuid')?.value.trim();
             const note = document.getElementById('userDevNote')?.value.trim();
             const msgEl = document.getElementById('userDeviceMsg');
 
-            if (!device_name) {
-                if (msgEl) msgEl.textContent = 'Tafadhali weka jina la kifaa kwanza.';
+            if (!device_email) {
+                if (msgEl) msgEl.textContent = 'Email ya kifaa ni lazima iwekwe kabla ya kuhifadhi.';
+                document.getElementById('userDevEmail')?.focus();
                 return;
             }
 
             const payload = {
-                device_name,
-                ...(device_uuid ? { device_uuid } : {}),
+                device_email,
+                ...(imei ? { imei, device_uuid: imei } : {}),
+                ...(device_name ? { device_name } : {}),
                 ...(note ? { note } : {}),
                 ...(__pickedCoords ? __pickedCoords : {})
             };
@@ -1337,6 +1358,62 @@
                     method: 'POST',
                     body: JSON.stringify(payload)
                 });
+                document.getElementById('userDevEmail').value = '';
+                document.getElementById('userDevImei').value = '';
+                document.getElementById('userDevName').value = '';
+                document.getElementById('userDevNote').value = '';
+                __pickedCoords = null;
+                if (msgEl) {
+                    msgEl.textContent = `Kifaa "${res.device?.device_name || device_email}" kimesajiliwa kwa email ${device_email}.`;
+                }
+                if (typeof loadDevices === 'function') {
+                    await loadDevices();
+                }
+            } catch (err) {
+                if (msgEl) msgEl.textContent = err.message || 'Imeshindwa kusajili kifaa.';
+            }
+        });
+
+        document.getElementById('runDeviceLookupBtn')?.addEventListener('click', async () => {
+            const email = document.getElementById('lookupEmail')?.value.trim();
+            const password = document.getElementById('lookupPassword')?.value.trim();
+            const box = document.getElementById('lookupResultBox');
+            if (!box) return;
+            if (!email || !password) {
+                box.innerHTML = '<div style="color: var(--danger);">Weka email na password kwanza.</div>';
+                return;
+            }
+            try {
+                const data = await apiFetch('/api/v1/devices/lookup', {
+                    method: 'POST',
+                    body: JSON.stringify({ email, password })
+                });
+                const list = data.devices || [];
+                if (!list.length) {
+                    box.innerHTML = '<div style="color: var(--text-muted);">Hakuna kifaa kilichopatikana.</div>';
+                    return;
+                }
+                box.innerHTML = list.map((d) => {
+                    const loc = d.location || {};
+                    const onlineLabel = d.is_online ? 'ONLINE' : 'OFFLINE';
+                    const actionNote = d.can_act_now
+                        ? 'Kifaa kipo ONLINE na unaweza kutuma amri (LOCK / RING / UNLOCK / Location) kwenye Usimamizi wa Vifaa.'
+                        : 'Kifaa kiko OFFLINE au amri zimezuiwa kwa sasa.';
+                    return `
+                        <div style="padding: 10px; border: 1px solid rgba(148,163,184,0.25); border-radius: 8px; background: rgba(15,23,42,0.55);">
+                            <div class="font-bold">${escapeHtml(d.device_name)} — <span style="color:${d.is_online ? '#34d399' : '#f87171'};">${onlineLabel}</span></div>
+                            <div style="color: var(--text-muted); margin-top: 2px;">Email: ${escapeHtml(d.device_email)} | IMEI/ID: ${escapeHtml(d.imei || '-')}</div>
+                            ${typeof loc.latitude === 'number' && typeof loc.longitude === 'number'
+                                ? `<div style="margin-top: 4px;">Eneo: ${loc.latitude.toFixed(5)}, ${loc.longitude.toFixed(5)} | Betri: ${loc.battery_level ?? '-'}%</div>`
+                                : ''}
+                            <div style="margin-top: 6px; color: #38bdf8;">${escapeHtml(actionNote)}</div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                box.innerHTML = `<div style="color: var(--danger);">${escapeHtml(err.message || 'Imeshindwa kukagua kifaa.')}</div>`;
+            }
+        });
                 document.getElementById('userDevName').value = '';
                 document.getElementById('userDevUuid').value = '';
                 document.getElementById('userDevNote').value = '';
