@@ -607,9 +607,9 @@
         async function sendCommand(deviceId, command) {
             if (!confirm(`Una uhakika unataka kutuma amri ya ${command} kwenye kifaa hiki?`)) return;
             try {
-                await apiFetch(`/api/v1/devices/${deviceId}/command`, {
+                await apiFetch(`/api/v1/devices/${deviceId}/commands`, {
                     method: 'POST',
-                    body: JSON.stringify({ command })
+                    body: JSON.stringify({ type: command })
                 });
                 alert(`Amri ya ${command} imetumwa kikamilifu.`);
                 loadDevices();
