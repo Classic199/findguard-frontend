@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>KHALIDSEC LAB</title>
   <style>
-    /* ===== BASE ===== */
     *, *::before, *::after { box-sizing: border-box; }
 
     :root {
@@ -22,14 +21,14 @@
       --accent-2: #818cf8;
       --accent-3: #22d3ee;
       --green: #22c55e;
-      --green-dark: #15803d;
       --warn: #f59e0b;
       --danger: #ef4444;
-      --radius: 14px;
-      --radius-sm: 10px;
+      --radius: 16px;
+      --radius-sm: 12px;
+      --radius-pill: 999px;
       --shadow-sm: 0 2px 8px rgba(0,0,0,.25);
       --shadow-md: 0 10px 30px rgba(0,0,0,.35);
-      --shadow-glow: 0 0 24px rgba(56,189,248,.12);
+      --shadow-glow: 0 0 24px rgba(56,189,248,.14);
       --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
     }
 
@@ -38,209 +37,223 @@
     body {
       margin: 0;
       background:
-        radial-gradient(1200px 700px at 10% -10%, rgba(56,189,248,.10), transparent 60%),
-        radial-gradient(900px 600px at 100% 0%, rgba(129,140,248,.10), transparent 55%),
-        radial-gradient(800px 500px at 50% 110%, rgba(34,211,238,.06), transparent 60%),
+        radial-gradient(1200px 700px at 10% -10%, rgba(56,189,248,.11), transparent 60%),
+        radial-gradient(900px 600px at 100% 0%, rgba(129,140,248,.11), transparent 55%),
+        radial-gradient(800px 500px at 50% 110%, rgba(34,211,238,.07), transparent 60%),
         var(--bg-0);
+      background-attachment: fixed;
       color: var(--text);
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      padding: 18px 14px 40px;
+      padding: 20px 14px 44px;
       min-height: 100vh;
-      -webkit-font-smoothing: antialiased;
       line-height: 1.5;
+      overflow-x: hidden;
     }
 
-    .wrap { max-width: 960px; margin: 0 auto; }
+    .wrap { max-width: 980px; margin: 0 auto; }
 
-    /* ===== CARDS ===== */
     .card {
-      background: linear-gradient(180deg, rgba(23,32,51,.92), rgba(17,24,39,.92));
+      background: linear-gradient(180deg, rgba(23,32,51,.94), rgba(17,24,39,.94));
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 18px;
-      margin-bottom: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
       box-shadow: var(--shadow-md);
       position: relative;
       overflow: hidden;
     }
-    .card::before {
+
+    .card::after {
       content: "";
       position: absolute;
-      inset: 0;
+      top: 0;
+      left: -40%;
+      width: 40%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(56,189,248,.75), rgba(129,140,248,.75), transparent);
+      animation: cardFlow 8s linear infinite;
       pointer-events: none;
-      background: linear-gradient(180deg, rgba(255,255,255,.03), transparent 35%);
-      border-radius: inherit;
     }
 
-    /* ===== TYPOGRAPHY ===== */
-    h1, h2, h3 { margin: 0 0 10px; line-height: 1.2; letter-spacing: -.01em; }
-    h2 { font-size: 1.25rem; font-weight: 700; }
+    @keyframes cardFlow {
+      0%   { left: -40%; }
+      55%  { left: 100%; }
+      100% { left: 100%; }
+    }
+
+    h1, h2, h3 { margin: 0 0 10px; line-height: 1.2; }
+    h2 { font-size: 1.28rem; font-weight: 700; }
     h3 { font-size: 1.02rem; font-weight: 650; color: var(--text-soft); }
 
-    /* ===== LOGO ===== */
     h1 {
-      font-size: clamp(1.7rem, 5vw, 2.4rem);
+      font-size: clamp(1.8rem, 5.2vw, 2.6rem);
       font-weight: 800;
-      letter-spacing: .06em;
-      background: linear-gradient(90deg, #38bdf8 0%, #818cf8 45%, #22d3ee 100%);
+      letter-spacing: .08em;
+      background: linear-gradient(100deg, #38bdf8 0%, #818cf8 45%, #22d3ee 75%, #38bdf8 100%);
+      background-size: 220% 100%;
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
       color: transparent;
-      text-shadow: 0 0 28px rgba(56,189,248,.25);
-      filter: drop-shadow(0 0 10px rgba(129,140,248,.18));
-      margin-bottom: 6px;
+      margin-bottom: 8px;
+      animation: logoShine 8s ease-in-out infinite;
     }
+
+    @keyframes logoShine {
+      0%, 100% { background-position: 0% 50%; }
+      50%      { background-position: 100% 50%; }
+    }
+
     h1::after {
       content: "";
       display: block;
-      width: 90px;
+      width: 110px;
       height: 3px;
-      margin-top: 8px;
+      margin-top: 10px;
       border-radius: 3px;
-      background: linear-gradient(90deg, #38bdf8, #818cf8, transparent);
-      box-shadow: 0 0 12px rgba(56,189,248,.55);
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #22d3ee, transparent);
+      background-size: 200% 100%;
+      animation: underlineWave 4s ease-in-out infinite;
     }
 
-    /* ===== MUTED ===== */
-    .muted {
-      color: var(--text-dim);
-      font-size: 13px;
-      line-height: 1.55;
+    @keyframes underlineWave {
+      0%, 100% { background-position: 0% 50%; transform: scaleX(1); }
+      50%      { background-position: 100% 50%; transform: scaleX(1.08); }
     }
 
-    /* ===== LAYOUT HELPERS ===== */
-    .row {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
+    .muted { color: var(--text-dim); font-size: 13px; line-height: 1.55; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
-    /* ===== FORM CONTROLS ===== */
     input, select, textarea {
       width: 100%;
       background: var(--bg-1);
       color: var(--text);
       border: 1px solid var(--border-soft);
       border-radius: var(--radius-sm);
-      padding: 11px 13px;
+      padding: 12px 14px;
       font-size: 14px;
       font-family: inherit;
       margin-bottom: 12px;
-      transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+      transition: border-color .22s ease, box-shadow .22s ease, background .22s ease;
       outline: none;
     }
-    input::placeholder, textarea::placeholder { color: #64748b; }
-    input:hover, select:hover, textarea:hover { border-color: #3b4d6b; }
+
     input:focus, select:focus, textarea:focus {
       border-color: var(--accent);
       box-shadow: 0 0 0 3px rgba(56,189,248,.18);
       background: #0d1422;
     }
-    textarea { resize: vertical; min-height: 70px; }
-    select { cursor: pointer; }
+
+    textarea { resize: vertical; min-height: 74px; }
     label.muted { display: block; margin-bottom: 6px; color: var(--text-soft); font-weight: 600; }
 
-    /* ===== BUTTONS ===== */
     button {
-      background: linear-gradient(180deg, #2563eb, #1d4ed8);
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      background: linear-gradient(135deg, #3b82f6, #2563eb 55%, #1d4ed8);
+      background-size: 200% 200%;
       color: #fff;
-      border: 1px solid rgba(255,255,255,.08);
-      border-radius: var(--radius-sm);
-      padding: 10px 15px;
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: var(--radius-pill);
+      padding: 11px 18px;
       font-size: 13.5px;
       font-weight: 650;
       font-family: inherit;
       cursor: pointer;
-      transition: transform .12s ease, box-shadow .18s ease, filter .18s ease, background .18s ease;
-      box-shadow: 0 3px 10px rgba(37,99,235,.25);
+      transition: transform .16s cubic-bezier(.34,1.56,.64,1), box-shadow .24s ease, background-position .6s ease, filter .2s ease;
+      box-shadow: 0 4px 14px rgba(37,99,235,.28);
       white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
     }
-    button:hover { filter: brightness(1.08); box-shadow: 0 6px 18px rgba(37,99,235,.35); }
-    button:active { transform: translateY(1px); }
-    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-    button.secondary {
-      background: #1f2937;
-      border: 1px solid #374151;
-      box-shadow: none;
+    button:hover {
+      background-position: 100% 50%;
+      filter: brightness(1.08);
+      box-shadow: 0 8px 22px rgba(37,99,235,.42);
     }
-    button.secondary:hover { background: #273244; box-shadow: 0 4px 12px rgba(0,0,0,.3); }
 
-    button.green {
-      background: linear-gradient(180deg, #22c55e, #15803d);
-      box-shadow: 0 3px 10px rgba(34,197,94,.25);
+    button:active { transform: translateY(1px) scale(.98); }
+    button.secondary { background: linear-gradient(135deg, #273244, #1f2937); border: 1px solid #374151; box-shadow: none; }
+    button.green { background: linear-gradient(135deg, #34d399, #22c55e 55%, #15803d); background-size: 200% 200%; box-shadow: 0 4px 14px rgba(34,197,94,.28); }
+    button.warn { background: linear-gradient(135deg, #fbbf24, #f59e0b 55%, #b45309); background-size: 200% 200%; box-shadow: 0 4px 14px rgba(245,158,11,.28); color: #1a1205; }
+    button.danger { background: linear-gradient(135deg, #f87171, #ef4444 55%, #b91c1c); background-size: 200% 200%; box-shadow: 0 4px 14px rgba(239,68,68,.28); }
+
+    .ripple {
+      position: absolute;
+      border-radius: 50%;
+      transform: scale(0);
+      background: rgba(255,255,255,.45);
+      pointer-events: none;
+      z-index: 0;
+      animation: rippleAnim .62s ease-out forwards;
+      mix-blend-mode: screen;
     }
-    button.green:hover { box-shadow: 0 6px 18px rgba(34,197,94,.35); }
 
-    button.warn {
-      background: linear-gradient(180deg, #f59e0b, #b45309);
-      box-shadow: 0 3px 10px rgba(245,158,11,.25);
+    @keyframes rippleAnim {
+      to { transform: scale(2.6); opacity: 0; }
     }
-    button.warn:hover { box-shadow: 0 6px 18px rgba(245,158,11,.35); }
 
-    button.danger {
-      background: linear-gradient(180deg, #ef4444, #b91c1c);
-      box-shadow: 0 3px 10px rgba(239,68,68,.25);
-    }
-    button.danger:hover { box-shadow: 0 6px 18px rgba(239,68,68,.35); }
-
-    /* ===== HIDDEN ===== */
     .hidden { display: none !important; }
 
-    /* ===== LAB TABS ===== */
     .lab-tabs {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 10px;
-      margin-top: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
     }
+
     .lab-btn {
       text-align: left;
-      background: var(--bg-3);
+      background: linear-gradient(160deg, #1a2438, #141c2e);
       border: 1px solid var(--border-soft);
       border-radius: var(--radius-sm);
-      padding: 12px 14px;
+      padding: 14px 16px;
       color: var(--text-soft);
-      box-shadow: none;
-      transition: border-color .18s ease, background .18s ease, transform .12s ease, box-shadow .18s ease;
+      box-shadow: 0 3px 10px rgba(0,0,0,.2);
       white-space: normal;
     }
-    .lab-btn b { color: var(--text); font-size: 14px; }
-    .lab-btn:hover { border-color: #3b4d6b; transform: translateY(-1px); }
+
     .lab-btn.active {
       border-color: var(--accent);
-      background: linear-gradient(180deg, #152a44, #172b46);
-      box-shadow: 0 0 0 1px rgba(56,189,248,.25), var(--shadow-glow);
+      background: linear-gradient(160deg, #16304d, #142640);
+      box-shadow: 0 0 0 1px rgba(56,189,248,.3), var(--shadow-glow);
+      animation: labPulse 3.5s ease-in-out infinite;
     }
-    .lab-btn.active b { color: #7dd3fc; }
 
-    /* ===== TERMINAL ===== */
+    @keyframes labPulse {
+      0%, 100% { box-shadow: 0 0 0 1px rgba(56,189,248,.3), 0 0 22px rgba(56,189,248,.12); }
+      50%      { box-shadow: 0 0 0 1px rgba(56,189,248,.5), 0 0 34px rgba(56,189,248,.28); }
+    }
+
     .term-box {
       background: linear-gradient(180deg, #060a12, #05080f);
       border: 1px solid #233044;
       border-radius: var(--radius-sm);
-      padding: 14px;
+      padding: 16px;
       font-family: var(--font-mono);
-      margin-top: 14px;
-      box-shadow: inset 0 0 30px rgba(0,0,0,.5);
+      margin-top: 16px;
     }
+
     .term-log {
-      height: 260px;
+      height: 270px;
       overflow-y: auto;
       font-size: 12.5px;
-      line-height: 1.6;
-      margin-bottom: 12px;
+      line-height: 1.62;
+      margin-bottom: 14px;
       white-space: pre-wrap;
       padding: 8px 10px 8px 0;
-      scrollbar-width: thin;
-      scrollbar-color: #2c3a52 transparent;
     }
-    .term-log::-webkit-scrollbar { width: 8px; }
-    .term-log::-webkit-scrollbar-thumb { background: #2c3a52; border-radius: 4px; }
-    .term-log::-webkit-scrollbar-track { background: transparent; }
-    .term-log div { padding: 1px 0; }
+
+    .term-log div {
+      padding: 1px 0;
+      animation: lineIn .35s ease both;
+    }
+
+    @keyframes lineIn {
+      from { opacity: 0; transform: translateX(-6px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
 
     .term-bar {
       display: flex;
@@ -250,15 +263,23 @@
       background: #0a0f1a;
       border: 1px solid #233044;
       border-radius: var(--radius-sm);
-      padding: 4px 4px 4px 12px;
+      padding: 5px 5px 5px 14px;
     }
+
     .term-bar span {
       color: #4ade80;
       font-weight: 700;
       font-family: var(--font-mono);
       font-size: 13px;
       flex-shrink: 0;
+      animation: caretBlink 1.2s steps(1) infinite;
     }
+
+    @keyframes caretBlink {
+      0%, 100% { opacity: 1; }
+      50%      { opacity: .55; }
+    }
+
     .term-bar input {
       margin-bottom: 0;
       border: none;
@@ -268,182 +289,149 @@
       box-shadow: none !important;
       flex: 1;
     }
-    .term-bar input:focus { box-shadow: none !important; background: transparent; }
-    .term-bar button { flex-shrink: 0; }
 
-    /* ===== STUDENT GRID ===== */
     .student-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 10px;
-      margin-top: 12px;
-    }
-    .stu-card {
-      background: var(--bg-1);
-      border: 1px solid #273449;
-      border-radius: var(--radius-sm);
-      padding: 13px;
-      text-align: left;
-      box-shadow: none;
-      color: var(--text);
-      transition: border-color .18s ease, background .18s ease, transform .12s ease, box-shadow .18s ease;
-      white-space: normal;
-    }
-    .stu-card:hover { border-color: #3b4d6b; transform: translateY(-1px); box-shadow: var(--shadow-sm); }
-    .stu-card.selected {
-      border-color: var(--accent);
-      background: linear-gradient(180deg, #112238, #0e1a2c);
-      box-shadow: 0 0 0 1px rgba(56,189,248,.25), var(--shadow-glow);
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
     }
 
-    /* ===== BADGE ===== */
+    .stu-card {
+      background: linear-gradient(160deg, #121a2b, #0b101b);
+      border: 1px solid #273449;
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      text-align: left;
+      box-shadow: 0 3px 10px rgba(0,0,0,.2);
+      color: var(--text);
+      white-space: normal;
+    }
+
+    .stu-card.selected {
+      border-color: var(--accent);
+      background: linear-gradient(160deg, #14314f, #0f2338);
+      box-shadow: 0 0 0 1px rgba(56,189,248,.3), var(--shadow-glow);
+    }
+
     .badge {
       display: inline-block;
-      padding: 2px 9px;
+      padding: 3px 10px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
-      background: #1f2937;
+      background: linear-gradient(135deg, #1f2937, #111827);
       color: #93c5fd;
-      letter-spacing: .02em;
-      border: 1px solid rgba(147,197,253,.15);
+      border: 1px solid rgba(147,197,253,.18);
     }
 
-    /* ===== PANEL BOX ===== */
     .panel-box {
-      background: var(--bg-1);
+      background: linear-gradient(180deg, #0b101b, #080d16);
       border: 1px solid #273449;
       border-radius: var(--radius-sm);
       padding: 14px;
       margin-top: 12px;
       font-size: 12.5px;
       white-space: pre-wrap;
-      max-height: 260px;
+      max-height: 270px;
       overflow-y: auto;
       font-family: var(--font-mono);
-      line-height: 1.6;
-      scrollbar-width: thin;
-      scrollbar-color: #2c3a52 transparent;
+      line-height: 1.62;
     }
-    .panel-box::-webkit-scrollbar { width: 8px; }
-    .panel-box::-webkit-scrollbar-thumb { background: #2c3a52; border-radius: 4px; }
 
-    /* ===== STREAM ===== */
     pre.stream {
       background: linear-gradient(180deg, #060a12, #05080f);
       border: 1px solid #233044;
       border-radius: var(--radius-sm);
-      padding: 12px 14px;
+      padding: 14px 16px;
       font-size: 12px;
       font-family: var(--font-mono);
-      max-height: 220px;
+      max-height: 240px;
       overflow: auto;
       margin: 0;
-      line-height: 1.6;
+      line-height: 1.62;
       color: #cbd5e1;
-      scrollbar-width: thin;
-      scrollbar-color: #2c3a52 transparent;
     }
-    pre.stream::-webkit-scrollbar { width: 8px; }
-    pre.stream::-webkit-scrollbar-thumb { background: #2c3a52; border-radius: 4px; }
 
-    /* ===== AUTH CARD — WHITE GLASSMORPHISM ===== */
     #authCard {
       position: relative;
-      background: rgba(255, 255, 255, 0.10);
-      backdrop-filter: blur(22px) saturate(140%);
-      -webkit-backdrop-filter: blur(22px) saturate(140%);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(24px) saturate(150%);
+      -webkit-backdrop-filter: blur(24px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 22px;
       box-shadow:
-        0 24px 60px rgba(0, 0, 0, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        0 28px 70px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.4),
         inset 0 -1px 0 rgba(255, 255, 255, 0.06);
-      padding: 24px;
+      padding: 26px;
       overflow: hidden;
     }
+
     #authCard::before {
       content: "";
       position: absolute;
       inset: 0;
       pointer-events: none;
       background:
-        radial-gradient(600px 200px at 0% 0%, rgba(255,255,255,.18), transparent 60%),
-        radial-gradient(500px 220px at 100% 100%, rgba(129,140,248,.16), transparent 60%);
-      border-radius: inherit;
+        radial-gradient(700px 220px at 0% 0%, rgba(255,255,255,.20), transparent 60%),
+        radial-gradient(560px 240px at 100% 100%, rgba(129,140,248,.18), transparent 60%);
+      animation: glassShift 12s ease-in-out infinite;
     }
-    #authCard > * { position: relative; z-index: 1; }
+
+    @keyframes glassShift {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: .85; transform: scale(1.02); }
+    }
+
+    #authCard::after {
+      content: "";
+      position: absolute;
+      top: -50%;
+      left: -60%;
+      width: 60%;
+      height: 200%;
+      background: linear-gradient(100deg, transparent, rgba(255,255,255,.22), transparent);
+      transform: rotate(18deg);
+      animation: glassShine 9s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes glassShine {
+      0%   { left: -60%; opacity: 0; }
+      15%  { opacity: .8; }
+      50%  { left: 120%; opacity: 0; }
+      100% { left: 120%; opacity: 0; }
+    }
+
+    #authCard > * { position: relative; z-index: 2; }
 
     #authCard .row button {
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.30);
       color: #f1f5f9;
-      box-shadow: none;
-      backdrop-filter: blur(8px);
-    }
-    #authCard .row button:hover {
-      background: rgba(255, 255, 255, 0.22);
-      box-shadow: 0 6px 18px rgba(0,0,0,.25);
-    }
-    #authCard .row button.green,
-    #authCard .row button[type="submit"] {
-      background: linear-gradient(180deg, rgba(56,189,248,.85), rgba(37,99,235,.85));
-      border-color: rgba(147,197,253,.5);
+      backdrop-filter: blur(10px);
     }
 
     #authCard label.muted { color: #e2e8f0; }
+
     #authCard input {
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.30);
       color: #f8fafc;
-      backdrop-filter: blur(6px);
-    }
-    #authCard input::placeholder { color: rgba(226, 232, 240, 0.6); }
-    #authCard input:hover { border-color: rgba(255,255,255,.42); }
-    #authCard input:focus {
-      border-color: rgba(125, 211, 252, 0.9);
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.28);
-      background: rgba(255, 255, 255, 0.20);
-    }
-    #authCard button[type="submit"] {
-      background: linear-gradient(180deg, #38bdf8, #2563eb);
-      border: 1px solid rgba(147,197,253,.5);
-      box-shadow: 0 6px 20px rgba(37,99,235,.35);
-    }
-    #authCard button[type="submit"]:hover { box-shadow: 0 10px 28px rgba(37,99,235,.5); }
-    #authCard button.green {
-      background: linear-gradient(180deg, #34d399, #15803d);
-      border: 1px solid rgba(134,239,172,.45);
-      box-shadow: 0 6px 20px rgba(22,163,74,.35);
+      backdrop-filter: blur(8px);
     }
 
-    /* ===== TOP ACTIONS ===== */
-    #topActions { margin-top: 12px !important; }
-
-    /* ===== SECTION DIVIDERS ===== */
-    .card h2 + .muted { margin-bottom: 4px; }
-
-    /* ===== RESPONSIVE ===== */
     @media (max-width: 640px) {
-      body { padding: 12px 10px 30px; }
-      .card { padding: 14px; border-radius: 12px; }
-      h1 { letter-spacing: .03em; }
-      .term-log { height: 220px; }
-      .panel-box { max-height: 220px; }
+      body { padding: 14px 10px 34px; }
+      .card { padding: 15px; border-radius: 14px; }
       .row button { flex: 1 1 auto; }
-      .term-bar { flex-wrap: wrap; }
+      .term-bar { flex-wrap: wrap; padding: 6px; }
       .term-bar input { flex: 1 1 100%; order: 2; }
       .term-bar button { order: 3; flex: 1 1 auto; }
       .term-bar span { order: 1; }
+      #authCard { padding: 20px; border-radius: 18px; }
     }
-
-    @media (max-width: 400px) {
-      .lab-tabs { grid-template-columns: 1fr; }
-      .student-grid { grid-template-columns: 1fr; }
-    }
-
-    /* ===== SELECTION ===== */
-    ::selection { background: rgba(56,189,248,.35); color: #fff; }
   </style>
 </head>
 <body>
@@ -456,7 +444,6 @@
     </div>
   </div>
 
-  <!-- KUINGIA / KUJISAJILI -->
   <div id="authCard" class="card">
     <div class="row" style="margin-bottom:14px;">
       <button id="tabLogin" type="button">Ingia</button>
@@ -482,7 +469,6 @@
     </form>
   </div>
 
-  <!-- UWANJA WA MWANAFUNZI -->
   <div id="studentArea" class="hidden">
     <div class="card">
       <h2>Chagua Labu Yako</h2>
@@ -516,7 +502,6 @@
       </div>
     </div>
 
-    <!-- ULIZA ADMIN / MAELEKEZO YA MWALIMU -->
     <div class="card">
       <h3>Uliza Admin / Ujumbe wa Mwalimu</h3>
       <div class="muted">Ukikwama sehemu yoyote kwenye labu, muulize Admin hapa au angalia maelekezo aliyokutumia.</div>
@@ -527,7 +512,6 @@
       </form>
     </div>
 
-    <!-- WASILISHA RIPOTI -->
     <div class="card">
       <h3>Wasilisha Ripoti ya Udhaifu (Finding)</h3>
       <form id="findingForm">
@@ -550,7 +534,6 @@
     </div>
   </div>
 
-  <!-- DASHIBODI KUU YA ADMIN -->
   <div id="adminArea" class="hidden">
     <div class="card">
       <div class="row" style="justify-content:space-between;">
@@ -567,7 +550,6 @@
       <div id="studentsList" class="student-grid"></div>
     </div>
 
-    <!-- PANEL YA MWANAFUNZI ALIYECHAGULIWA -->
     <div id="selectedStudentCard" class="card hidden">
       <h3 id="selStuTitle">Mwanafunzi: -</h3>
       <div id="selStuMeta" class="muted"></div>
@@ -630,43 +612,29 @@ function setToken(t) {
 function logStream(label, obj) {
   const box = document.getElementById("streamBox");
   const time = new Date().toLocaleTimeString();
-  box.textContent = `[${time}] ${label}\n` + JSON.stringify(obj, null, 2) + "\n\n" + box.textContent;
+  box.textContent = "[" + time + "] " + label + "\n" + JSON.stringify(obj, null, 2) + "\n\n" + box.textContent;
 }
 function detectLineColor(text, fallbackColor) {
   const s = String(text || "");
-  if (
-    /udhaifu|CRITICAL_LOGIC_VERIFIED|hitimishoLaMfumo|muundoWaNdani|ELEVATED|ACCESS_DENIED|403/i.test(s)
-  ) {
+  if (/udhaifu|CRITICAL_LOGIC_VERIFIED|hitimishoLaMfumo|muundoWaNdani|ELEVATED|ACCESS_DENIED|403/i.test(s)) {
     return "#ff4d4f";
   }
-  if (/^lab>/i.test(s.trim())) {
-    return "#38bdf8";
-  }
-  if (/kidokezoChaUchunguzi|DALILI-|hatua|msaada|Amri rahisi/i.test(s)) {
-    return "#facc15";
-  }
-  if (/\[200\]|\[201\]|Umeingia|imekamilika|UJUMBE KUTOKA KWA ADMIN/i.test(s)) {
-    return "#4ade80";
-  }
-  if (/\[400\]|\[401\]|\[404\]|\[423\]|haijatambulika|error/i.test(s)) {
-    return "#fb923c";
-  }
+  if (/^lab>/i.test(s.trim())) return "#38bdf8";
+  if (/kidokezoChaUchunguzi|DALILI-|hatua|msaada|Amri rahisi/i.test(s)) return "#facc15";
+  if (/\[200\]|\[201\]|Umeingia|imekamilika|UJUMBE KUTOKA KWA ADMIN/i.test(s)) return "#4ade80";
+  if (/\[400\]|\[401\]|\[404\]|\[423\]|haijatambulika|error/i.test(s)) return "#fb923c";
   return fallbackColor || "#e2e8f0";
 }
-
 function writeTerm(text, color = "#e2e8f0") {
   const termLog = document.getElementById("termLog");
   const line = document.createElement("div");
   const finalColor = detectLineColor(text, color);
   line.style.color = finalColor;
-  if (finalColor === "#ff4d4f") {
-    line.style.fontWeight = "700";
-  }
+  if (finalColor === "#ff4d4f") line.style.fontWeight = "700";
   line.textContent = text;
   termLog.appendChild(line);
   termLog.scrollTop = termLog.scrollHeight;
 }
-
 async function apiReq(path, method = "GET", body = null, extraHeaders = {}) {
   const headers = Object.assign({ "Content-Type": "application/json" }, extraHeaders);
   const tok = getToken();
@@ -678,19 +646,17 @@ async function apiReq(path, method = "GET", body = null, extraHeaders = {}) {
     body: body ? JSON.stringify(body) : undefined
   });
   const data = await res.json().catch(() => ({}));
-  logStream(`${method} ${path} -> ${res.status}`, data);
+  logStream(method + " " + path + " -> " + res.status, data);
   return { status: res.status, data };
 }
-
 function renderStudentMessages(messages) {
   const box = document.getElementById("studentInbox");
   if (!messages || !messages.length) {
     box.textContent = "Hakuna ujumbe bado.";
     return;
   }
-  box.textContent = messages.map(m => `[${m.from}] ${m.text}`).join("\n");
+  box.textContent = messages.map(m => "[" + m.from + "] " + m.text).join("\n");
 }
-
 function selectLab(labNum) {
   currentLab = String(labNum);
   document.querySelectorAll(".lab-btn").forEach((btn) => {
@@ -700,14 +666,12 @@ function selectLab(labNum) {
   document.getElementById("labTitle").textContent = info.title;
   document.getElementById("labDesc").textContent = info.desc;
   document.getElementById("termLog").innerHTML = "";
-  writeTerm(`Umeingia ${info.title}. Andika 'msaada' kuanza uchunguzi.`, "#4ade80");
+  writeTerm("Umeingia " + info.title + ". Andika 'msaada' kuanza uchunguzi.", "#4ade80");
   document.getElementById("termInput").focus();
 }
-
 document.querySelectorAll(".lab-btn").forEach((btn) => {
   btn.addEventListener("click", () => selectLab(btn.dataset.lab));
 });
-
 document.getElementById("tabLogin").addEventListener("click", () => {
   document.getElementById("loginForm").classList.remove("hidden");
   document.getElementById("signupForm").classList.add("hidden");
@@ -716,7 +680,6 @@ document.getElementById("tabSignup").addEventListener("click", () => {
   document.getElementById("signupForm").classList.remove("hidden");
   document.getElementById("loginForm").classList.add("hidden");
 });
-
 async function refreshView() {
   const tok = getToken();
   if (!tok) {
@@ -727,21 +690,18 @@ async function refreshView() {
     document.getElementById("adminArea").classList.add("hidden");
     return;
   }
-
   const res = await apiReq("/api/v1/lab/session", "GET");
   if (res.status !== 200 || !res.data.user) {
     setToken("");
     refreshView();
     return;
   }
-
   const u = res.data.user;
   const ws = res.data.workspace || {};
   document.getElementById("sessionInfo").textContent =
-    `Akaunti: ${u.username} (${u.id}) · Nafasi: ${u.role} · Hali ya Labu: ${ws.status || "ACTIVE"}`;
+    "Akaunti: " + u.username + " (" + u.id + ") · Nafasi: " + u.role + " · Hali ya Labu: " + (ws.status || "ACTIVE");
   document.getElementById("topActions").classList.remove("hidden");
   document.getElementById("authCard").classList.add("hidden");
-
   if (u.role === "ADMIN") {
     document.getElementById("adminArea").classList.remove("hidden");
     document.getElementById("studentArea").classList.add("hidden");
@@ -752,11 +712,10 @@ async function refreshView() {
     selectLab(currentLab);
     renderStudentMessages(ws.messages || []);
     (ws.messages || []).filter(m => m.senderRole === "ADMIN").forEach(m => {
-      writeTerm(`[UJUMBE KUTOKA KWA ADMIN]: ${m.text}`, "#fde047");
+      writeTerm("[UJUMBE KUTOKA KWA ADMIN]: " + m.text, "#fde047");
     });
   }
 }
-
 document.getElementById("loginForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = document.getElementById("loginEmail").value.trim();
@@ -767,7 +726,6 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
     refreshView();
   }
 });
-
 document.getElementById("signupForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const username = document.getElementById("signupUser").value.trim();
@@ -779,12 +737,10 @@ document.getElementById("signupForm").addEventListener("submit", async (e) => {
     refreshView();
   }
 });
-
 document.getElementById("logoutBtn").addEventListener("click", () => {
   setToken("");
   refreshView();
 });
-
 document.getElementById("termForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const inp = document.getElementById("termInput");
@@ -792,26 +748,16 @@ document.getElementById("termForm").addEventListener("submit", async (e) => {
   if (!raw) return;
   writeTerm("lab> " + raw, "#38bdf8");
   inp.value = "";
-
   const parts = raw.split(/\s+/);
   const cmd = parts[0].toLowerCase();
-
   if (cmd === "msaada" || cmd === "help") {
-    writeTerm([
-      "Amri rahisi:",
-      "  msaada             - Onyesha amri hizi",
-      "  hali               - Angalia hali ya session na ujumbe wa Admin",
-      "  chunguza [hoja]    - Tuma uchunguzi kwenye labu ya sasa",
-      "  futa               - Safisha skrini ya terminal"
-    ].join("\n"), "#fde047");
+    writeTerm(["Amri rahisi:", "  msaada             - Onyesha amri hizi", "  hali               - Angalia hali ya session na ujumbe wa Admin", "  chunguza [hoja]    - Tuma uchunguzi kwenye labu ya sasa", "  futa               - Safisha skrini ya terminal"].join("\n"), "#fde047");
     return;
   }
-
   if (cmd === "futa" || cmd === "clear") {
     document.getElementById("termLog").innerHTML = "";
     return;
   }
-
   if (cmd === "hali" || cmd === "status") {
     const s = await apiReq("/api/v1/lab/session", "GET");
     if (s.status === 200) {
@@ -823,29 +769,26 @@ document.getElementById("termForm").addEventListener("submit", async (e) => {
         hatuaLabu3: s.data.workspace?.pipeline?.stage
       }, null, 2), "#86efac");
     } else {
-      writeTerm(`[${s.status}] ` + (s.data.error || "Hitilafu"), "#fca5a5");
+      writeTerm("[" + s.status + "] " + (s.data.error || "Hitilafu"), "#fca5a5");
     }
     return;
   }
-
   if (cmd === "chunguza" || cmd === "probe") {
     const hoja = parts.slice(1).join(" ") || "muundo";
     if (currentLab === "1") {
       const r = await apiReq("/api/v1/ctf/critical", "POST", { query: hoja });
-      writeTerm(`[${r.status}] ` + JSON.stringify(r.data, null, 2), r.status === 200 ? "#86efac" : "#fca5a5");
+      writeTerm("[" + r.status + "] " + JSON.stringify(r.data, null, 2), r.status === 200 ? "#86efac" : "#fca5a5");
     } else if (currentLab === "2") {
       const r = await apiReq("/api/v1/ctf/org", "POST", { action: "READ", target_id: hoja });
-      writeTerm(`[${r.status}] ` + JSON.stringify(r.data, null, 2), r.status === 200 ? "#86efac" : "#fca5a5");
+      writeTerm("[" + r.status + "] " + JSON.stringify(r.data, null, 2), r.status === 200 ? "#86efac" : "#fca5a5");
     } else {
       const r = await apiReq("/api/v1/ctf/pipeline", "POST", { action: "ADVANCE" });
-      writeTerm(`[${r.status}] ` + JSON.stringify(r.data, null, 2), r.status === 200 ? "#86efac" : "#fca5a5");
+      writeTerm("[" + r.status + "] " + JSON.stringify(r.data, null, 2), r.status === 200 ? "#86efac" : "#fca5a5");
     }
     return;
   }
-
   writeTerm("Amri haijatambulika. Andika 'msaada'.", "#fca5a5");
 });
-
 document.getElementById("studentMsgForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const inp = document.getElementById("studentMsgInput");
@@ -858,7 +801,6 @@ document.getElementById("studentMsgForm").addEventListener("submit", async (e) =
     writeTerm("[WEWE -> ADMIN]: " + text, "#93c5fd");
   }
 });
-
 document.getElementById("findingForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const platform = document.getElementById("findingPlatform").value;
@@ -870,7 +812,6 @@ document.getElementById("findingForm").addEventListener("submit", async (e) => {
     alert("Ripoti imetumwa vizuri.");
   }
 });
-
 function renderSelectedStudent() {
   const card = document.getElementById("selectedStudentCard");
   const stu = adminData.students.find(s => s.id === selectedStudentId);
@@ -879,37 +820,32 @@ function renderSelectedStudent() {
     return;
   }
   card.classList.remove("hidden");
-  document.getElementById("selStuTitle").textContent = `Mwanafunzi: ${stu.username} (${stu.id})`;
+  document.getElementById("selStuTitle").textContent = "Mwanafunzi: " + stu.username + " (" + stu.id + ")";
   document.getElementById("selStuMeta").textContent =
-    `Hali: ${stu.status} | IP: ${stu.lastIp} | Hatua Labu 1: ${stu.criticalStep}/3 | Pipeline: ${stu.pipelineStage}`;
-
+    "Hali: " + stu.status + " | IP: " + stu.lastIp + " | Hatua Labu 1: " + stu.criticalStep + "/3 | Pipeline: " + stu.pipelineStage;
   const stuLogs = adminData.logs.filter(l => l.userId === stu.id).slice(0, 15);
-  const msgsText = (stu.messages || []).map(m => `[${m.from}] ${m.text}`).join("\n") || "Hakuna ujumbe.";
-  const logsText = stuLogs.map(l => `[${l.platform}] ${l.action} -> ${l.statusCode} (${l.detail})`).join("\n") || "Hakuna logs bado.";
-
+  const msgsText = (stu.messages || []).map(m => "[" + m.from + "] " + m.text).join("\n") || "Hakuna ujumbe.";
+  const logsText = stuLogs.map(l => "[" + l.platform + "] " + l.action + " -> " + l.statusCode + " (" + l.detail + ")").join("\n") || "Hakuna logs bado.";
   document.getElementById("selStuActivity").textContent =
     "MAONGEZI / UJUMBE:\n" + msgsText + "\n\nSHUGHULI ZAKE (LOGS):\n" + logsText;
 }
-
 function renderAdmin() {
   const { students, logs, findings } = adminData;
   document.getElementById("adminSummary").textContent =
-    `Wanafunzi Walioingia: ${students.length} | Logs: ${logs.length} | Ripoti: ${findings.length}`;
-
+    "Wanafunzi Walioingia: " + students.length + " | Logs: " + logs.length + " | Ripoti: " + findings.length;
   const grid = document.getElementById("studentsList");
   grid.innerHTML = "";
   if (!students.length) {
-    grid.innerHTML = `<div class="muted">Hakuna mwanafunzi aliyeingia bado.</div>`;
+    grid.innerHTML = '<div class="muted">Hakuna mwanafunzi aliyeingia bado.</div>';
   } else {
     students.forEach((s) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "stu-card" + (s.id === selectedStudentId ? " selected" : "");
-      btn.innerHTML = `
-        <div><b>${s.username}</b> <span class="badge">${s.status}</span></div>
-        <div class="muted">${s.id} · IP: ${s.lastIp}</div>
-        <div class="muted">Labu 1: Hatua ${s.criticalStep}/3 · ${s.pipelineStage}</div>
-      `;
+      btn.innerHTML =
+        '<div><b>' + s.username + '</b> <span class="badge">' + s.status + '</span></div>' +
+        '<div class="muted">' + s.id + ' · IP: ' + s.lastIp + '</div>' +
+        '<div class="muted">Labu 1: Hatua ' + s.criticalStep + '/3 · ' + s.pipelineStage + '</div>';
       btn.addEventListener("click", () => {
         selectedStudentId = s.id;
         renderAdmin();
@@ -917,26 +853,21 @@ function renderAdmin() {
       grid.appendChild(btn);
     });
   }
-
   renderSelectedStudent();
-
-  const findingsTxt = findings.map(f => `[${f.severity} · ${f.platform}] ${f.username} (${f.id}): ${f.notes}`).join("\n") || "Hakuna ripoti.";
-  const logsTxt = logs.slice(0, 12).map(l => `${l.ip} | ${l.username} | ${l.platform} | ${l.action} | ${l.statusCode}`).join("\n") || "Hakuna logs.";
+  const findingsTxt = findings.map(f => "[" + f.severity + " · " + f.platform + "] " + f.username + " (" + f.id + "): " + f.notes).join("\n") || "Hakuna ripoti.";
+  const logsTxt = logs.slice(0, 12).map(l => l.ip + " | " + l.username + " | " + l.platform + " | " + l.action + " | " + l.statusCode).join("\n") || "Hakuna logs.";
   document.getElementById("adminGlobalBox").textContent =
     "RIPOTI ZA WANAFUNZI:\n" + findingsTxt + "\n\nLOGS ZA KARIBUNI:\n" + logsTxt;
 }
-
 async function sendStudentAction(action) {
   if (!selectedStudentId) return;
   const res = await apiReq("/api/v1/admin/student/action", "POST", { studentId: selectedStudentId, action });
   if (res.status === 200) loadAdmin();
 }
-
 document.getElementById("btnActivate").addEventListener("click", () => sendStudentAction("ACTIVATE"));
 document.getElementById("btnSuspend").addEventListener("click", () => sendStudentAction("SUSPEND"));
 document.getElementById("btnBlock").addEventListener("click", () => sendStudentAction("BLOCK"));
 document.getElementById("btnReset").addEventListener("click", () => sendStudentAction("RESET"));
-
 document.getElementById("adminMsgForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!selectedStudentId) return;
@@ -949,10 +880,9 @@ document.getElementById("adminMsgForm").addEventListener("submit", async (e) => 
     loadAdmin();
   }
 });
-
 async function loadAdmin() {
   const ip = encodeURIComponent(document.getElementById("filterIpInput").value.trim());
-  const res = await apiReq(`/api/v1/admin/dashboard?ip=${ip}`, "GET");
+  const res = await apiReq("/api/v1/admin/dashboard?ip=" + ip, "GET");
   if (res.status === 200) {
     adminData = {
       students: res.data.students || [],
@@ -965,10 +895,26 @@ async function loadAdmin() {
     renderAdmin();
   }
 }
-
 document.getElementById("refreshAdminBtn").addEventListener("click", loadAdmin);
-
 refreshView();
+
+(function attachRipples() {
+  document.addEventListener("pointerdown", function (e) {
+    const btn = e.target.closest("button");
+    if (!btn || btn.disabled) return;
+    const rect = btn.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const x = (e.clientX || (rect.left + rect.width / 2)) - rect.left;
+    const y = (e.clientY || (rect.top + rect.height / 2)) - rect.top;
+    const ripple = document.createElement("span");
+    ripple.className = "ripple";
+    ripple.style.width = ripple.style.height = size + "px";
+    ripple.style.left = (x - size / 2) + "px";
+    ripple.style.top = (y - size / 2) + "px";
+    btn.appendChild(ripple);
+    ripple.addEventListener("animationend", () => ripple.remove());
+  }, { passive: true });
+})();
 </script>
 </body>
 </html>
