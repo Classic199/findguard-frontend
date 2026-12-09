@@ -50,6 +50,13 @@ function verifySecret(secret, stored) {
   return crypto.timingSafeEqual(actualBuf, expectedBuf);
 }
 
+function equalText(a, b) {
+  const ba = Buffer.from(String(a || ""));
+  const bb = Buffer.from(String(b || ""));
+  if (ba.length !== bb.length || ba.length === 0) return false;
+  return crypto.timingSafeEqual(ba, bb);
+}
+
 function pushLog(req, user, platform, action, detail, statusCode) {
   telemetryLogs.unshift({
     id: crypto.randomBytes(5).toString("hex"),
@@ -140,7 +147,7 @@ function requireAuth(req, res, next) {
 
 function requireAdmin(req, res, next) {
   const seedHdr = String(req.headers["x-admin-key"] || req.headers["x-seed-key"] || "");
-  if (seedHdr && verifySecret(seedHdr, hashSecret(ADMIN_SECRET))) return next();
+  if (equalText(seedHdr, ADMIN_SECRET)) return next();
   if (req.user && req.user.role === "ADMIN") return next();
   pushLog(req, req.user || null, "ADMIN", "FORBIDDEN", "Admin privileges required", 403);
   return res.status(403).json({ error: "Ufikiaji wa Admin unahitajika." });
@@ -201,7 +208,7 @@ app.post("/api/v1/auth/login", (req, res) => {
     pushLog(req, null, "AUTH", "LOGIN_FAIL", "Failed login attempt", 401);
     return res.status(401).json({ error: "Taarifa za kuingia si sahihi." });
   }
-  if (user.role === "ADMIN" && seedKey && seedKey !== ADMIN_SECRET) {
+  if (user.role === "ADMIN" && seedKey && !equalText(seedKey, ADMIN_SECRET)) {
     pushLog(req, user, "AUTH", "ADMIN_SEED_MISMATCH", "Seed mismatch", 403);
     return res.status(403).json({ error: "Seed key ya Admin si sahihi." });
   }
@@ -335,7 +342,7 @@ app.post("/api/v1/ctf/pipeline", requireAuth, (req, res) => {
   }
 
   if (action === "FINALIZE") {
-    if (ws.pipeline.stage !== "APPROVED" || tokenInput !== ws.pipeline.stepToken) {
+    if (ws.pipeline.stage !== "APPROVED" || !equalText(tokenInput, ws.pipeline.stepToken)) {
       pushLog(req, req.user, "MEDIUM_PIPELINE", "FINALIZE_REJECTED", "Stage=" + ws.pipeline.stage, 409);
       return res.status(409).json({ error: "Masharti ya FINALIZE hayajakamilika." });
     }

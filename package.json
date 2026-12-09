@@ -1,6 +1,6 @@
 {
   "name": "khalidsec-logic-lab-server",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "private": true,
   "main": "server.js",
   "scripts": {
