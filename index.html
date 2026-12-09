@@ -1,497 +1,416 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="sw">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>KHALIDSEC LAB</title>
-<style>
-:root{--bg:#060a14;--panel:rgba(255,255,255,.06);--stroke:rgba(255,255,255,.14);--text:#eef3ff;--muted:#9aa7c7;--cyan:#22d3ee;--violet:#8b5cf6}
-*{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);padding:18px}
-.wrap{max-width:1200px;margin:0 auto}
-.card{background:var(--panel);border:1px solid var(--stroke);border-radius:14px;padding:16px;margin-bottom:14px}
-.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
-.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
-h1,h2,h3{margin:0 0 8px}
-label{display:block;font-size:.76rem;color:var(--muted);margin:8px 0 4px}
-input,select,textarea,button{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--stroke);background:rgba(255,255,255,.05);color:var(--text);font-family:inherit}
-button{margin-top:10px;cursor:pointer;font-weight:700;background:linear-gradient(135deg,rgba(34,211,238,.25),rgba(139,92,246,.25))}
-.mono{font-family:monospace;font-size:.78rem;word-break:break-all}
-.muted{color:var(--muted);font-size:.8rem}
-pre{background:rgba(0,0,0,.38);padding:12px;border-radius:10px;border:1px solid var(--stroke);overflow:auto;max-height:260px;font-size:.78rem}
-table{width:100%;border-collapse:collapse;font-size:.78rem;margin-top:8px}
-th,td{padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left}
-th{color:var(--muted);font-size:.68rem;text-transform:uppercase}
-.hidden{display:none}
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KHALIDSEC LAB</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #090d16;
+      color: #e6edf3;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 16px;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    .card {
+      background: #111827;
+      border: 1px solid #243044;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    h1, h2, h3 { margin: 0 0 8px 0; }
+    .muted { color: #9ca3af; font-size: 13px; line-height: 1.45; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input, select, textarea {
+      width: 100%;
+      background: #0b101b;
+      color: #e6edf3;
+      border: 1px solid #2c3a52;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary { background: #1f2937; border: 1px solid #374151; }
+    button.green { background: #15803d; }
+    .hidden { display: none; }
+    .lab-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-top: 10px; }
+    .lab-btn { text-align: left; background: #172033; border: 1px solid #2c3a52; }
+    .lab-btn.active { border-color: #38bdf8; background: #172b46; }
+    .term-box {
+      background: #05080f;
+      border: 1px solid #233044;
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, monospace;
+      margin-top: 12px;
+    }
+    .term-log {
+      height: 220px;
+      overflow-y: auto;
+      font-size: 12.5px;
+      line-height: 1.5;
+      margin-bottom: 10px;
+      white-space: pre-wrap;
+    }
+    .term-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 0; }
+    .term-bar input { margin-bottom: 0; font-family: ui-monospace, monospace; }
+    pre.stream {
+      background: #05080f;
+      border: 1px solid #233044;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+      max-height: 220px;
+      overflow: auto;
+      margin: 0;
+    }
+  </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-    <div>
-      <h1 style="color:var(--cyan);letter-spacing:.08em">KHALIDSEC LAB</h1>
-      <div class="mono muted">API: <span id="apiUrlLbl"></span></div>
-    </div>
-    <div id="topSession" class="mono muted">Hajaingia</div>
-  </div>
-
-  <div id="authSection" class="g2">
-    <div class="card">
-      <h2>Log In (Mwanafunzi / Admin)</h2>
-      <p class="muted">Ingia na akaunti yako ya Admin au Mwanafunzi.</p>
-      <label>Email</label>
-      <input id="loginEmail" type="email" placeholder="email@domain.com" />
-      <label>Password</label>
-      <input id="loginPass" type="password" placeholder="Password" />
-      <label>Admin Seed Key (Hiari kwa Admin)</label>
-      <input id="loginSeed" type="password" placeholder="Seed key ikiwa unatumia" />
-      <button id="btnLogin" type="button">Ingia (Log In)</button>
-    </div>
-
-    <div class="card">
-      <h2>Sign Up (Fungua Akaunti ya Mwanafunzi)</h2>
-      <p class="muted">Tengeneza akaunti yako ili kuingia kwenye uwanja wa majaribio.</p>
-      <label>Username</label>
-      <input id="regUser" placeholder="mf. student_alpha" />
-      <label>Email</label>
-      <input id="regEmail" type="email" placeholder="student@example.com" />
-      <label>Password</label>
-      <input id="regPass" type="password" placeholder="Angalau herufi 6" />
-      <button id="btnSignup" type="button">Jisajili (Sign Up)</button>
+  <div class="card">
+    <h1>KHALIDSEC LAB</h1>
+    <div id="sessionInfo" class="muted">Ingia au fungua akaunti ili kuanza mazoezi ya maabara.</div>
+    <div id="topActions" class="row hidden" style="margin-top:10px;">
+      <button id="logoutBtn" class="secondary" type="button">Toka (Log Out)</button>
     </div>
   </div>
 
-  <div id="studentSection" class="hidden">
+  <!-- SEHEMU YA KUINGIA / KUJISAJILI -->
+  <div id="authCard" class="card">
+    <div class="row" style="margin-bottom:12px;">
+      <button id="tabLogin" type="button">Ingia</button>
+      <button id="tabSignup" class="secondary" type="button">Jisajili Mwanafunzi</button>
+    </div>
+
+    <form id="loginForm">
+      <label class="muted">Barua pepe (Email)</label>
+      <input id="loginEmail" type="email" required placeholder="mfano: mwanafunzi@khalidsec.lab" />
+      <label class="muted">Nenosiri</label>
+      <input id="loginPass" type="password" required placeholder="Weka nenosiri lako" />
+      <button type="submit">Ingia Kwenye Labu</button>
+    </form>
+
+    <form id="signupForm" class="hidden">
+      <label class="muted">Jina la mtumiaji (Username)</label>
+      <input id="signupUser" type="text" required placeholder="mfano: juma_sec" />
+      <label class="muted">Barua pepe (Email)</label>
+      <input id="signupEmail" type="email" required placeholder="mfano: juma@khalidsec.lab" />
+      <label class="muted">Nenosiri</label>
+      <input id="signupPass" type="password" required placeholder="Tengeneza nenosiri" />
+      <button class="green" type="submit">Fungua Akaunti</button>
+    </form>
+  </div>
+
+  <!-- UWANJA WA MWANAFUNZI -->
+  <div id="studentArea" class="hidden">
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-        <div>
-          <h3>Uwanja wa Majaribio · <span id="stuNameLbl" style="color:var(--cyan)"></span> (<span id="stuIdLbl" class="mono"></span>)</h3>
-          <div class="mono muted">Balance: <span id="wsBal">-</span> | Reserved: <span id="wsRes">-</span> | Pipeline: <span id="wsPipe">-</span></div>
-        </div>
-        <button id="btnLogoutStudent" type="button" style="width:auto;padding:8px 16px">Toka (Log Out)</button>
+      <h2>Chagua Labu Yako</h2>
+      <div class="muted">Bonyeza labu unayotaka kufanyia kazi. Sehemu ya uchunguzi na terminal yake itafunguka hapo hapo.</div>
+      <div class="lab-tabs">
+        <button type="button" class="lab-btn active" data-lab="1">
+          <div><b>Labu 1 · CRITICAL</b></div>
+          <div class="muted">Uchunguzi wa mfumo na siri za ndani</div>
+        </button>
+        <button type="button" class="lab-btn" data-lab="2">
+          <div><b>Labu 2 · HIGH</b></div>
+          <div class="muted">Uchunguzi wa idhini na muktadha</div>
+        </button>
+        <button type="button" class="lab-btn" data-lab="3">
+          <div><b>Labu 3 · MEDIUM</b></div>
+          <div class="muted">Uchunguzi wa hatua za mchakato</div>
+        </button>
+      </div>
+
+      <!-- SEHEMU INAYOFUNGUKA KWA LABU ILIYOCHAGULIWA -->
+      <div id="activeLabPanel" class="term-box">
+        <h3 id="labTitle">Labu 1 · CRITICAL</h3>
+        <div id="labDesc" class="muted">Lengo lako ni kuchunguza jinsi mfumo ulivyojengwa na kutafuta udhaifu wa kiwango cha CRITICAL. Tumia akili na uchunguzi kwenye terminal hapa chini.</div>
+
+        <div id="termLog" class="term-log"></div>
+
+        <form id="termForm" class="term-bar">
+          <span style="color:#4ade80;">lab&gt;</span>
+          <input id="termInput" type="text" autocomplete="off" placeholder="Andika: msaada au hali au chunguza" />
+          <button class="green" type="submit">Tuma</button>
+        </form>
       </div>
     </div>
 
-    <div class="g3">
-      <div class="card">
-        <h3>Target 1 · CRITICAL Ledger</h3>
-        <p class="muted">Chunguza mfuatano wa hali na salio kati ya HOLD, SETTLE, na CANCEL_HOLD.</p>
-        <label>Operation</label>
-        <select id="ledOp">
-          <option value="HOLD">HOLD</option>
-          <option value="SETTLE">SETTLE</option>
-          <option value="CANCEL_HOLD">CANCEL_HOLD</option>
-        </select>
-        <label>Amount</label>
-        <input id="ledAmt" type="number" value="25" min="1" />
-        <button id="btnLed" type="button">Tuma Ombi (Ledger)</button>
-      </div>
-
-      <div class="card">
-        <h3>Target 2 · HIGH Context &amp; Org</h3>
-        <p class="muted">Kagua rasilimali na muktadha wa idhini kwenye mifumo ya shirika.</p>
-        <label>Action</label>
-        <select id="orgAct">
-          <option value="READ">READ</option>
-          <option value="SWITCH_CONTEXT">SWITCH_CONTEXT</option>
-        </select>
-        <label>Target ID / Context</label>
-        <input id="orgTarget" placeholder="mf. RESTRICTED-CTX-01 au AUDITOR_READ" />
-        <label>Context Token (Hiari)</label>
-        <input id="orgCtx" placeholder="Weka token ya muktadha ikihitajika" />
-        <button id="btnOrg" type="button">Tuma Ombi (Org)</button>
-      </div>
-
-      <div class="card">
-        <h3>Target 3 · MEDIUM Workflow</h3>
-        <p class="muted">Fuatilia hatua za mtiririko wa mchakato na uthibitisho wa hatua.</p>
-        <label>Action</label>
-        <select id="pipeAct">
-          <option value="ADVANCE">ADVANCE</option>
-          <option value="FINALIZE">FINALIZE</option>
-        </select>
-        <label>Step Token (Kwa FINALIZE)</label>
-        <input id="pipeTok" placeholder="Step token ya sasa" />
-        <button id="btnPipe" type="button">Tuma Ombi (Workflow)</button>
-      </div>
-    </div>
-
     <div class="card">
-      <h3>Wasilisha Finding</h3>
-      <div class="g3">
-        <div>
-          <label>Platform</label>
-          <select id="fPlat">
-            <option value="CRITICAL_LEDGER">CRITICAL_LEDGER</option>
-            <option value="HIGH_ORG">HIGH_ORG</option>
-            <option value="MEDIUM_PIPELINE">MEDIUM_PIPELINE</option>
-          </select>
-        </div>
-        <div>
-          <label>Severity</label>
-          <select id="fSev">
-            <option value="CRITICAL">CRITICAL</option>
-            <option value="HIGH">HIGH</option>
-            <option value="MEDIUM">MEDIUM</option>
-          </select>
-        </div>
-        <div>
-          <label>Maelezo ya Logic Flow</label>
-          <input id="fNotes" placeholder="Hatua ulizopitia na hitimisho lako..." />
-        </div>
-      </div>
-      <button id="btnSubmitFinding" type="button">Wasilisha Ripoti</button>
+      <h3>Wasilisha Ripoti ya Udhaifu (Finding)</h3>
+      <div class="muted">Ukishapata udhaifu kwenye labu yoyote, andika ulichogundua na utume ripoti.</div>
+      <form id="findingForm">
+        <label class="muted">Labu</label>
+        <select id="findingPlatform">
+          <option value="LAB_1_CRITICAL">Labu 1 · CRITICAL</option>
+          <option value="LAB_2_HIGH">Labu 2 · HIGH</option>
+          <option value="LAB_3_MEDIUM">Labu 3 · MEDIUM</option>
+        </select>
+        <label class="muted">Kiwango</label>
+        <select id="findingSeverity">
+          <option value="CRITICAL">CRITICAL</option>
+          <option value="HIGH">HIGH</option>
+          <option value="MEDIUM">MEDIUM</option>
+        </select>
+        <label class="muted">Maelezo mafupi ya ulichogundua</label>
+        <textarea id="findingNotes" rows="3" required placeholder="Eleza hatua ulizochunguza na udhaifu uliouona..."></textarea>
+        <button type="submit">Tuma Ripoti</button>
+      </form>
     </div>
   </div>
 
-  <div id="adminSection" class="hidden">
+  <!-- DASHBOARD YA ADMIN -->
+  <div id="adminArea" class="hidden">
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-        <div>
-          <h3>Admin Command &amp; IP Telemetry</h3>
-          <div class="muted">Fuatilia IP, akaunti za wanafunzi, mfuatano wa hatua, na kudhibiti hali.</div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button id="btnRefreshAdmin" type="button" style="width:auto;padding:8px 14px">Sasisha Data</button>
-          <button id="btnLogoutAdmin" type="button" style="width:auto;padding:8px 14px">Toka (Log Out)</button>
-        </div>
+      <h2>Dashibodi ya Admin</h2>
+      <div class="row" style="margin-bottom:10px;">
+        <button id="refreshAdminBtn" type="button">Sasisha Data</button>
       </div>
-
-      <div class="g3" style="margin-top:10px">
-        <div>
-          <label>Chuja kwa IP</label>
-          <input id="filterIp" placeholder="mf. 41.59." />
-        </div>
-        <div>
-          <label>Mwanafunzi (ID / Username / Email)</label>
-          <input id="cmdTarget" placeholder="STU-..." />
-        </div>
-        <div>
-          <label>Command</label>
-          <select id="cmdName">
-            <option value="RESET">RESET</option>
-            <option value="SUSPEND">SUSPEND</option>
-            <option value="ACTIVATE">ACTIVATE</option>
-          </select>
-        </div>
-      </div>
-      <button id="btnSendCmd" type="button">Tekeleza Command ya Admin</button>
-    </div>
-
-    <div class="card">
-      <h3>Wanafunzi Waliojisajili</h3>
-      <div style="overflow:auto">
-        <table id="stuTable">
-          <thead><tr><th>ID</th><th>Username</th><th>Email</th><th>Status</th><th>Balance</th><th>Reserved</th><th>Pipeline</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>Live IP &amp; Step Timeline</h3>
-      <div style="overflow:auto">
-        <table id="logTable">
-          <thead><tr><th>Muda</th><th>IP</th><th>Student</th><th>Platform</th><th>Action</th><th>Detail</th><th>Code</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>Findings Zilizowasilishwa</h3>
-      <div style="overflow:auto">
-        <table id="findTable">
-          <thead><tr><th>ID</th><th>Student</th><th>IP</th><th>Platform</th><th>Severity</th><th>Notes</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
+      <input id="filterIpInput" type="text" placeholder="Chuja kwa IP (mfano: 196.249.)" />
+      <div id="adminSummary" class="muted">Bonyeza "Sasisha Data" kuona wanafunzi, logs, na ripoti.</div>
     </div>
   </div>
 
   <div class="card">
-    <h3>API Response Stream</h3>
-    <pre id="consoleBox">Tayari.</pre>
+    <h3>Majibu ya Mfumo</h3>
+    <pre id="streamBox" class="stream">Tayari.</pre>
   </div>
 </div>
 
 <script>
-const API_URL = "https://findguard-api-production.up.railway.app";
-document.getElementById("apiUrlLbl").textContent = API_URL;
+const API = "https://findguard-api-production.up.railway.app";
+let currentLab = "1";
 
-const consoleBox = document.getElementById("consoleBox");
-const logOut = obj => {
-  consoleBox.textContent = "[" + new Date().toLocaleTimeString() + "] " + JSON.stringify(obj, null, 2) + "\n\n" + consoleBox.textContent;
+const LAB_INFO = {
+  "1": {
+    title: "Labu 1 · CRITICAL",
+    desc: "Lengo: Chunguza muundo wa mfumo wa ndani na utafute udhaifu wa kiwango cha CRITICAL. Andika 'msaada' kuona amri rahisi."
+  },
+  "2": {
+    title: "Labu 2 · HIGH",
+    desc: "Lengo: Chunguza jinsi mifumo inavyokagua idhini na muktadha wa mtumiaji. Tumia terminal hapa chini kuchunguza."
+  },
+  "3": {
+    title: "Labu 3 · MEDIUM",
+    desc: "Lengo: Chunguza mtiririko wa hatua kuanzia mwanzo hadi mwisho na uone wapi kuna udhaifu wa mchakato."
+  }
 };
 
-const getToken = () => localStorage.getItem("ksl_token") || "";
-const setToken = t => t ? localStorage.setItem("ksl_token", t) : localStorage.removeItem("ksl_token");
-
-function renderWorkspace(ws) {
-  if (!ws) return;
-  document.getElementById("wsBal").textContent = ws.ledger?.balance ?? "-";
-  document.getElementById("wsRes").textContent = ws.ledger?.reserved ?? "-";
-  document.getElementById("wsPipe").textContent = ws.pipeline?.stage ?? "-";
+function getToken() {
+  return localStorage.getItem("ksl_token") || "";
+}
+function setToken(t) {
+  if (t) localStorage.setItem("ksl_token", t);
+  else localStorage.removeItem("ksl_token");
+}
+function logStream(label, obj) {
+  const box = document.getElementById("streamBox");
+  const time = new Date().toLocaleTimeString();
+  box.textContent = `[${time}] ${label}\n` + JSON.stringify(obj, null, 2) + "\n\n" + box.textContent;
+}
+function writeTerm(text, color = "#e6edf3") {
+  const termLog = document.getElementById("termLog");
+  const line = document.createElement("div");
+  line.style.color = color;
+  line.textContent = text;
+  termLog.appendChild(line);
+  termLog.scrollTop = termLog.scrollHeight;
 }
 
-function applyRoleView(user) {
-  document.getElementById("authSection").classList.add("hidden");
-  document.getElementById("studentSection").classList.add("hidden");
-  document.getElementById("adminSection").classList.add("hidden");
-
-  if (!user) {
-    document.getElementById("authSection").classList.remove("hidden");
-    document.getElementById("topSession").textContent = "Hajaingia";
-    return;
-  }
-  document.getElementById("topSession").textContent = user.role + " · " + user.username + " (" + user.id + ")";
-  if (user.role === "ADMIN") {
-    document.getElementById("adminSection").classList.remove("hidden");
-    loadAdminDashboard();
-  } else {
-    document.getElementById("studentSection").classList.remove("hidden");
-    document.getElementById("stuNameLbl").textContent = user.username;
-    document.getElementById("stuIdLbl").textContent = user.id;
-  }
-}
-
-async function callApi(path, method = "GET", body = null) {
-  const headers = { "Content-Type": "application/json" };
-  if (getToken()) headers["Authorization"] = "Bearer " + getToken();
-  const res = await fetch(API_URL + path, {
+async function apiReq(path, method = "GET", body = null, extraHeaders = {}) {
+  const headers = Object.assign({ "Content-Type": "application/json" }, extraHeaders);
+  const tok = getToken();
+  if (tok) headers["Authorization"] = "Bearer " + tok;
+  const res = await fetch(API + path, {
     method,
     credentials: "include",
     headers,
     body: body ? JSON.stringify(body) : undefined
   });
   const data = await res.json().catch(() => ({}));
-  logOut({ path, status: res.status, data });
-  return { ok: res.ok, status: res.status, data };
+  logStream(`${method} ${path} -> ${res.status}`, data);
+  return { status: res.status, data };
 }
 
-document.getElementById("btnSignup").onclick = async () => {
-  const r = await callApi("/api/v1/auth/signup", "POST", {
-    username: document.getElementById("regUser").value.trim(),
-    email: document.getElementById("regEmail").value.trim(),
-    password: document.getElementById("regPass").value
+function selectLab(labNum) {
+  currentLab = String(labNum);
+  document.querySelectorAll(".lab-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.lab === currentLab);
   });
-  if (r.ok && r.data.token) {
-    setToken(r.data.token);
-    applyRoleView(r.data.user);
-    renderWorkspace(r.data.workspace);
-  }
-};
-
-document.getElementById("btnLogin").onclick = async () => {
-  const r = await callApi("/api/v1/auth/login", "POST", {
-    email: document.getElementById("loginEmail").value.trim(),
-    password: document.getElementById("loginPass").value,
-    seed_key: document.getElementById("loginSeed").value.trim()
-  });
-  if (r.ok && r.data.token) {
-    setToken(r.data.token);
-    applyRoleView(r.data.user);
-    renderWorkspace(r.data.workspace);
-  }
-};
-
-function logout() {
-  setToken("");
-  applyRoleView(null);
+  const info = LAB_INFO[currentLab];
+  document.getElementById("labTitle").textContent = info.title;
+  document.getElementById("labDesc").textContent = info.desc;
+  document.getElementById("termLog").innerHTML = "";
+  writeTerm(`Umeingia ${info.title}. Andika 'msaada' kuanza uchunguzi.`, "#4ade80");
+  document.getElementById("termInput").focus();
 }
-document.getElementById("btnLogoutStudent").onclick = logout;
-document.getElementById("btnLogoutAdmin").onclick = logout;
 
-document.getElementById("btnLed").onclick = async () => {
-  const r = await callApi("/api/v1/ctf/ledger", "POST", {
-    op: document.getElementById("ledOp").value,
-    amount: Number(document.getElementById("ledAmt").value)
-  });
-  if (r.ok && r.data.ledger) {
-    document.getElementById("wsBal").textContent = r.data.ledger.balance;
-    document.getElementById("wsRes").textContent = r.data.ledger.reserved;
-  }
-};
-
-document.getElementById("btnOrg").onclick = () => callApi("/api/v1/ctf/org", "POST", {
-  action: document.getElementById("orgAct").value,
-  target_id: document.getElementById("orgTarget").value.trim(),
-  context_token: document.getElementById("orgCtx").value.trim()
+document.querySelectorAll(".lab-btn").forEach(btn => {
+  btn.addEventListener("click", () => selectLab(btn.dataset.lab));
 });
 
-document.getElementById("btnPipe").onclick = async () => {
-  const r = await callApi("/api/v1/ctf/pipeline", "POST", {
-    action: document.getElementById("pipeAct").value,
-    step_token: document.getElementById("pipeTok").value.trim()
-  });
-  if (r.ok && r.data.pipeline) {
-    document.getElementById("wsPipe").textContent = r.data.pipeline.stage;
-  }
-};
-
-document.getElementById("btnSubmitFinding").onclick = () => callApi("/api/v1/lab/findings", "POST", {
-  platform: document.getElementById("fPlat").value,
-  severity: document.getElementById("fSev").value,
-  notes: document.getElementById("fNotes").value.trim()
+document.getElementById("tabLogin").addEventListener("click", () => {
+  document.getElementById("loginForm").classList.remove("hidden");
+  document.getElementById("signupForm").classList.add("hidden");
+});
+document.getElementById("tabSignup").addEventListener("click", () => {
+  document.getElementById("signupForm").classList.remove("hidden");
+  document.getElementById("loginForm").classList.add("hidden");
 });
 
-async function loadAdminDashboard() {
-  const ipQ = encodeURIComponent(document.getElementById("filterIp").value.trim());
-  const r = await callApi("/api/v1/admin/dashboard?ip=" + ipQ, "GET");
-  if (!r.ok) return;
+async function refreshView() {
+  const tok = getToken();
+  if (!tok) {
+    document.getElementById("sessionInfo").textContent = "Ingia au fungua akaunti ili kuanza mazoezi ya maabara.";
+    document.getElementById("topActions").classList.add("hidden");
+    document.getElementById("authCard").classList.remove("hidden");
+    document.getElementById("studentArea").classList.add("hidden");
+    document.getElementById("adminArea").classList.add("hidden");
+    return;
+  }
 
-  document.querySelector("#stuTable tbody").innerHTML = (r.data.students || []).map(s =>
-    `<tr><td class="mono">${s.id}</td><td>${s.username}</td><td>${s.email}</td><td>${s.status}</td><td>${s.balance}</td><td>${s.reserved}</td><td>${s.pipelineStage}</td></tr>`
-  ).join("");
-
-  document.querySelector("#logTable tbody").innerHTML = (r.data.logs || []).map(l =>
-    `<tr><td>${l.ts.slice(11,19)}</td><td class="mono">${l.ip}</td><td>${l.userId} (${l.username})</td><td>${l.platform}</td><td>${l.action}</td><td>${l.detail}</td><td>${l.statusCode}</td></tr>`
-  ).join("");
-
-  document.querySelector("#findTable tbody").innerHTML = (r.data.findings || []).map(f =>
-    `<tr><td class="mono">${f.id}</td><td>${f.userId} (${f.username})</td><td class="mono">${f.ip}</td><td>${f.platform}</td><td>${f.severity}</td><td>${f.notes}</td></tr>`
-  ).join("");
-}
-
-document.getElementById("btnRefreshAdmin").onclick = loadAdminDashboard;
-
-document.getElementById("btnSendCmd").onclick = async () => {
-  const r = await callApi("/api/v1/admin/command", "POST", {
-    target: document.getElementById("cmdTarget").value.trim(),
-    command: document.getElementById("cmdName").value
-  });
-  if (r.ok) loadAdminDashboard();
-};
-
-(async () => {
-  if (!getToken()) return;
-  const r = await callApi("/api/v1/lab/session", "GET");
-  if (r.ok && r.data.user) {
-    applyRoleView(r.data.user);
-    renderWorkspace(r.data.workspace);
-  } else {
+  const res = await apiReq("/api/v1/lab/session", "GET");
+  if (res.status !== 200 || !res.data.user) {
     setToken("");
+    refreshView();
+    return;
   }
-})();
+
+  const u = res.data.user;
+  document.getElementById("sessionInfo").textContent = `Akaunti: ${u.username} (${u.id}) · Nafasi: ${u.role}`;
+  document.getElementById("topActions").classList.remove("hidden");
+  document.getElementById("authCard").classList.add("hidden");
+
+  if (u.role === "ADMIN") {
+    document.getElementById("adminArea").classList.remove("hidden");
+    document.getElementById("studentArea").classList.add("hidden");
+    loadAdmin();
+  } else {
+    document.getElementById("studentArea").classList.remove("hidden");
+    document.getElementById("adminArea").classList.add("hidden");
+    selectLab(currentLab);
+  }
+}
+
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPass").value;
+  const res = await apiReq("/api/v1/auth/login", "POST", { email, password });
+  if (res.status === 200 && res.data.token) {
+    setToken(res.data.token);
+    refreshView();
+  }
+});
+
+document.getElementById("signupForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("signupUser").value.trim();
+  const email = document.getElementById("signupEmail").value.trim();
+  const password = document.getElementById("signupPass").value;
+  const res = await apiReq("/api/v1/auth/signup", "POST", { username, email, password });
+  if ((res.status === 200 || res.status === 201) && res.data.token) {
+    setToken(res.data.token);
+    refreshView();
+  }
+});
+
+document.getElementById("logoutBtn").addEventListener("click", () => {
+  setToken("");
+  refreshView();
+});
+
+document.getElementById("termForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const inp = document.getElementById("termInput");
+  const raw = inp.value.trim();
+  if (!raw) return;
+  writeTerm("lab> " + raw, "#38bdf8");
+  inp.value = "";
+
+  const parts = raw.split(/\s+/);
+  const cmd = parts[0].toLowerCase();
+
+  if (cmd === "msaada" || cmd === "help") {
+    writeTerm([
+      "Amri rahisi za kutumia:",
+      "  msaada          - Onyesha amri hizi",
+      "  hali            - Angalia hali ya akaunti na labu yako",
+      "  chunguza [neno] - Tuma uchunguzi kwenye labu ya sasa",
+      "  futa            - Safisha maandishi ya terminal"
+    ].join("\n"), "#fde047");
+    return;
+  }
+
+  if (cmd === "futa" || cmd === "clear") {
+    document.getElementById("termLog").innerHTML = "";
+    return;
+  }
+
+  if (cmd === "hali" || cmd === "status") {
+    const s = await apiReq("/api/v1/lab/session", "GET");
+    writeTerm("Hali (" + s.status + "): " + JSON.stringify(s.data.user || s.data), "#86efac");
+    return;
+  }
+
+  if (cmd === "chunguza" || cmd === "probe") {
+    const hoja = parts.slice(1).join(" ") || "muhtasari";
+    if (currentLab === "1") {
+      const r = await apiReq("/api/v1/ctf/critical", "POST", { context: hoja }, { "X-Lab-Scope": hoja });
+      writeTerm(`[${r.status}] ` + JSON.stringify(r.data), r.status === 200 ? "#86efac" : "#fca5a5");
+    } else if (currentLab === "2") {
+      const r = await apiReq("/api/v1/ctf/org", "POST", { action: "READ", target_id: hoja });
+      writeTerm(`[${r.status}] ` + JSON.stringify(r.data), r.status === 200 ? "#86efac" : "#fca5a5");
+    } else {
+      const r = await apiReq("/api/v1/ctf/pipeline", "POST", { action: "ADVANCE" });
+      writeTerm(`[${r.status}] ` + JSON.stringify(r.data), r.status === 200 ? "#86efac" : "#fca5a5");
+    }
+    return;
+  }
+
+  writeTerm("Amri haijatambulika. Andika 'msaada'.", "#fca5a5");
+});
+
+document.getElementById("findingForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const platform = document.getElementById("findingPlatform").value;
+  const severity = document.getElementById("findingSeverity").value;
+  const notes = document.getElementById("findingNotes").value.trim();
+  const res = await apiReq("/api/v1/lab/findings", "POST", { platform, severity, notes });
+  if (res.status === 201 || res.status === 200) {
+    document.getElementById("findingNotes").value = "";
+    alert("Ripoti imetumwa vizuri.");
+  }
+});
+
+async function loadAdmin() {
+  const ip = encodeURIComponent(document.getElementById("filterIpInput").value.trim());
+  const res = await apiReq(`/api/v1/admin/dashboard?ip=${ip}`, "GET");
+  if (res.status === 200) {
+    const d = res.data;
+    document.getElementById("adminSummary").textContent =
+      `Wanafunzi: ${(d.students || []).length} | Logs: ${(d.logs || []).length} | Ripoti: ${(d.findings || []).length}`;
+  }
+}
+
+document.getElementById("refreshAdminBtn").addEventListener("click", loadAdmin);
+
+refreshView();
 </script>
-
-<!-- KHALIDSEC INTERACTIVE LAB TERMINAL -->
-<section id="ksl-terminal-section" style="margin-top:20px;background:#0d1117;border:1px solid #30363d;border-radius:12px;padding:16px;color:#e6edf3;font-family:monospace;">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-    <div>
-      <div style="font-size:15px;font-weight:700;color:#58a6ff;">Target 1 · CRITICAL — Uchunguzi wa Logic &amp; Muundo wa Mfumo</div>
-      <div style="font-size:12px;color:#8b949e;">Lengo: Chunguza jinsi mfumo wa kampuni ulivyojengwa na gundua udhaifu wa logic/idhini wa kiwango cha CRITICAL.</div>
-    </div>
-    <button type="button" id="ksl-open-term-btn" style="background:#238636;color:#fff;border:none;padding:8px 12px;border-radius:6px;cursor:pointer;font-family:inherit;">Fungua / Lenga Terminal</button>
-  </div>
-
-  <div id="ksl-term-screen" style="background:#010409;border:1px solid #21262d;border-radius:8px;padding:12px;height:230px;overflow-y:auto;font-size:12px;line-height:1.5;margin-bottom:10px;">
-    <div style="color:#7ee787;">KHALIDSEC LAB TERMINAL [v1.0] — Andika <b>help</b> kuona amri za uchunguzi.</div>
-    <div style="color:#8b949e;">Mfano: status | session | critical PUBLIC_OVERVIEW | critical ORG_TOPOLOGY | critical INTERNAL_BLUEPRINT AUDIT_REVIEW</div>
-  </div>
-
-  <form id="ksl-term-form" style="display:flex;gap:8px;">
-    <span style="align-self:center;color:#7ee787;font-size:12px;">ksl@lab:~$</span>
-    <input id="ksl-term-input" type="text" autocomplete="off" placeholder="Andika command hapa (mf. help, session, critical PUBLIC_OVERVIEW)..." style="flex:1;background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:8px 10px;font-family:inherit;font-size:12px;" />
-    <button type="submit" style="background:#1f6feb;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-family:inherit;">Tuma</button>
-  </form>
-</section>
-
-<script>
-(function() {
-  const apiBase = "https://findguard-api-production.up.railway.app";
-  const screen = document.getElementById("ksl-term-screen");
-  const form = document.getElementById("ksl-term-form");
-  const input = document.getElementById("ksl-term-input");
-  const openBtn = document.getElementById("ksl-open-term-btn");
-  if (!screen || !form || !input) return;
-
-  function appendLine(text, color) {
-    const div = document.createElement("div");
-    div.style.color = color || "#e6edf3";
-    div.style.whiteSpace = "pre-wrap";
-    div.textContent = text;
-    screen.appendChild(div);
-    screen.scrollTop = screen.scrollHeight;
-  }
-
-  function getToken() {
-    return localStorage.getItem("ksl_token") || localStorage.getItem("token") || "";
-  }
-
-  async function apiCall(path, method, body, extraHeaders) {
-    const headers = Object.assign({ "Content-Type": "application/json" }, extraHeaders || {});
-    const tok = getToken();
-    if (tok) headers["Authorization"] = "Bearer " + tok;
-    const res = await fetch(apiBase + path, {
-      method: method || "GET",
-      credentials: "include",
-      headers,
-      body: body ? JSON.stringify(body) : undefined
-    });
-    const data = await res.json().catch(() => ({}));
-    return { status: res.status, data };
-  }
-
-  if (openBtn) {
-    openBtn.addEventListener("click", () => {
-      appendLine("[LAB] Terminal ya uchunguzi wa CRITICAL iko tayari. Jaribu: session au critical PUBLIC_OVERVIEW", "#58a6ff");
-      input.focus();
-    });
-  }
-
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const raw = input.value.trim();
-    if (!raw) return;
-    appendLine("ksl@lab:~$ " + raw, "#79c0ff");
-    input.value = "";
-
-    const parts = raw.split(/s+/);
-    const cmd = parts[0].toLowerCase();
-
-    if (cmd === "help") {
-      appendLine([
-        "Amri zinazopatikana:",
-        "  help                                    - Onyesha mwongozo huu",
-        "  status                                  - Angalia hali ya API na token ya session",
-        "  session                                 - Vuta taarifa za workspace yako ya sasa",
-        "  critical <CONTEXT> [SCOPE]              - Chunguza logic/muundo wa mfumo",
-        "  clear                                   - Safisha skrini ya terminal"
-      ].join("
-"), "#d2a8ff");
-      return;
-    }
-
-    if (cmd === "clear") {
-      screen.innerHTML = "";
-      return;
-    }
-
-    if (cmd === "status") {
-      const h = await fetch(apiBase + "/health").then(r => r.json()).catch(() => ({}));
-      appendLine("API Health: " + JSON.stringify(h) + " | Token Present: " + Boolean(getToken()), "#7ee787");
-      return;
-    }
-
-    if (cmd === "session") {
-      const out = await apiCall("/api/v1/lab/session", "GET");
-      appendLine("[" + out.status + "] " + JSON.stringify(out.data, null, 2), out.status === 200 ? "#e6edf3" : "#f85149");
-      return;
-    }
-
-    if (cmd === "critical") {
-      const context = parts[1] || "PUBLIC_OVERVIEW";
-      const scope = parts[2] || "STANDARD";
-      const out = await apiCall("/api/v1/ctf/critical", "POST", { context, scope }, { "X-Lab-Scope": scope });
-      appendLine("[" + out.status + "] " + JSON.stringify(out.data, null, 2), out.status === 200 ? "#7ee787" : "#ffa657");
-      return;
-    }
-
-    appendLine("Amri haijatambulika: " + cmd + ". Andika help.", "#f85149");
-  });
-})();
-</script>
-
 </body>
 </html>
