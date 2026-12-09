@@ -942,7 +942,7 @@ document.getElementById("signupForm").addEventListener("submit", async (e) => {
   const username = document.getElementById("signupUser").value.trim();
   const email = document.getElementById("signupEmail").value.trim();
   const password = document.getElementById("signupPass").value;
-  const res = await apiReq("/api/v1/auth/signup", "POST", { username, email, password });
+  const res = await apiReq("/api/v1/auth/register", "POST", { username, email, password });
   if ((res.status === 200 || res.status === 201) && res.data.token) {
     setToken(res.data.token);
     refreshView();
