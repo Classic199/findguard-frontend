@@ -5,121 +5,445 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>KHALIDSEC LAB</title>
   <style>
-    * { box-sizing: border-box; }
+    /* ===== BASE ===== */
+    *, *::before, *::after { box-sizing: border-box; }
+
+    :root {
+      --bg-0: #070b13;
+      --bg-1: #0b1020;
+      --bg-2: #111827;
+      --bg-3: #172033;
+      --border: #243044;
+      --border-soft: #2c3a52;
+      --text: #e6edf3;
+      --text-dim: #9ca3af;
+      --text-soft: #cbd5e1;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --accent-3: #22d3ee;
+      --green: #22c55e;
+      --green-dark: #15803d;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 2px 8px rgba(0,0,0,.25);
+      --shadow-md: 0 10px 30px rgba(0,0,0,.35);
+      --shadow-glow: 0 0 24px rgba(56,189,248,.12);
+      --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+    }
+
+    html { scroll-behavior: smooth; }
+
     body {
       margin: 0;
-      background: #090d16;
-      color: #e6edf3;
-      font-family: system-ui, -apple-system, sans-serif;
-      padding: 16px;
+      background:
+        radial-gradient(1200px 700px at 10% -10%, rgba(56,189,248,.10), transparent 60%),
+        radial-gradient(900px 600px at 100% 0%, rgba(129,140,248,.10), transparent 55%),
+        radial-gradient(800px 500px at 50% 110%, rgba(34,211,238,.06), transparent 60%),
+        var(--bg-0);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      padding: 18px 14px 40px;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
     }
-    .wrap { max-width: 920px; margin: 0 auto; }
+
+    .wrap { max-width: 960px; margin: 0 auto; }
+
+    /* ===== CARDS ===== */
     .card {
-      background: #111827;
-      border: 1px solid #243044;
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 14px;
+      background: linear-gradient(180deg, rgba(23,32,51,.92), rgba(17,24,39,.92));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      overflow: hidden;
     }
-    h1, h2, h3 { margin: 0 0 8px 0; }
-    .muted { color: #9ca3af; font-size: 13px; line-height: 1.45; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(255,255,255,.03), transparent 35%);
+      border-radius: inherit;
+    }
+
+    /* ===== TYPOGRAPHY ===== */
+    h1, h2, h3 { margin: 0 0 10px; line-height: 1.2; letter-spacing: -.01em; }
+    h2 { font-size: 1.25rem; font-weight: 700; }
+    h3 { font-size: 1.02rem; font-weight: 650; color: var(--text-soft); }
+
+    /* ===== LOGO ===== */
+    h1 {
+      font-size: clamp(1.7rem, 5vw, 2.4rem);
+      font-weight: 800;
+      letter-spacing: .06em;
+      background: linear-gradient(90deg, #38bdf8 0%, #818cf8 45%, #22d3ee 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+      text-shadow: 0 0 28px rgba(56,189,248,.25);
+      filter: drop-shadow(0 0 10px rgba(129,140,248,.18));
+      margin-bottom: 6px;
+    }
+    h1::after {
+      content: "";
+      display: block;
+      width: 90px;
+      height: 3px;
+      margin-top: 8px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8, transparent);
+      box-shadow: 0 0 12px rgba(56,189,248,.55);
+    }
+
+    /* ===== MUTED ===== */
+    .muted {
+      color: var(--text-dim);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    /* ===== LAYOUT HELPERS ===== */
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* ===== FORM CONTROLS ===== */
     input, select, textarea {
       width: 100%;
-      background: #0b101b;
-      color: #e6edf3;
-      border: 1px solid #2c3a52;
-      border-radius: 8px;
-      padding: 10px;
+      background: var(--bg-1);
+      color: var(--text);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 11px 13px;
       font-size: 14px;
-      margin-bottom: 10px;
+      font-family: inherit;
+      margin-bottom: 12px;
+      transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+      outline: none;
     }
+    input::placeholder, textarea::placeholder { color: #64748b; }
+    input:hover, select:hover, textarea:hover { border-color: #3b4d6b; }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56,189,248,.18);
+      background: #0d1422;
+    }
+    textarea { resize: vertical; min-height: 70px; }
+    select { cursor: pointer; }
+    label.muted { display: block; margin-bottom: 6px; color: var(--text-soft); font-weight: 600; }
+
+    /* ===== BUTTONS ===== */
     button {
-      background: #2563eb;
+      background: linear-gradient(180deg, #2563eb, #1d4ed8);
       color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 9px 13px;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius-sm);
+      padding: 10px 15px;
       font-size: 13.5px;
-      font-weight: 600;
+      font-weight: 650;
+      font-family: inherit;
       cursor: pointer;
+      transition: transform .12s ease, box-shadow .18s ease, filter .18s ease, background .18s ease;
+      box-shadow: 0 3px 10px rgba(37,99,235,.25);
+      white-space: nowrap;
     }
-    button.secondary { background: #1f2937; border: 1px solid #374151; }
-    button.green { background: #15803d; }
-    button.warn { background: #b45309; }
-    button.danger { background: #b91c1c; }
-    .hidden { display: none; }
+    button:hover { filter: brightness(1.08); box-shadow: 0 6px 18px rgba(37,99,235,.35); }
+    button:active { transform: translateY(1px); }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    button.secondary {
+      background: #1f2937;
+      border: 1px solid #374151;
+      box-shadow: none;
+    }
+    button.secondary:hover { background: #273244; box-shadow: 0 4px 12px rgba(0,0,0,.3); }
+
+    button.green {
+      background: linear-gradient(180deg, #22c55e, #15803d);
+      box-shadow: 0 3px 10px rgba(34,197,94,.25);
+    }
+    button.green:hover { box-shadow: 0 6px 18px rgba(34,197,94,.35); }
+
+    button.warn {
+      background: linear-gradient(180deg, #f59e0b, #b45309);
+      box-shadow: 0 3px 10px rgba(245,158,11,.25);
+    }
+    button.warn:hover { box-shadow: 0 6px 18px rgba(245,158,11,.35); }
+
+    button.danger {
+      background: linear-gradient(180deg, #ef4444, #b91c1c);
+      box-shadow: 0 3px 10px rgba(239,68,68,.25);
+    }
+    button.danger:hover { box-shadow: 0 6px 18px rgba(239,68,68,.35); }
+
+    /* ===== HIDDEN ===== */
+    .hidden { display: none !important; }
+
+    /* ===== LAB TABS ===== */
     .lab-tabs {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 8px;
-      margin-top: 10px;
+      gap: 10px;
+      margin-top: 14px;
     }
-    .lab-btn { text-align: left; background: #172033; border: 1px solid #2c3a52; }
-    .lab-btn.active { border-color: #38bdf8; background: #172b46; }
+    .lab-btn {
+      text-align: left;
+      background: var(--bg-3);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      color: var(--text-soft);
+      box-shadow: none;
+      transition: border-color .18s ease, background .18s ease, transform .12s ease, box-shadow .18s ease;
+      white-space: normal;
+    }
+    .lab-btn b { color: var(--text); font-size: 14px; }
+    .lab-btn:hover { border-color: #3b4d6b; transform: translateY(-1px); }
+    .lab-btn.active {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, #152a44, #172b46);
+      box-shadow: 0 0 0 1px rgba(56,189,248,.25), var(--shadow-glow);
+    }
+    .lab-btn.active b { color: #7dd3fc; }
+
+    /* ===== TERMINAL ===== */
     .term-box {
-      background: #05080f;
+      background: linear-gradient(180deg, #060a12, #05080f);
       border: 1px solid #233044;
-      border-radius: 10px;
-      padding: 12px;
-      font-family: ui-monospace, monospace;
-      margin-top: 12px;
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      font-family: var(--font-mono);
+      margin-top: 14px;
+      box-shadow: inset 0 0 30px rgba(0,0,0,.5);
     }
     .term-log {
-      height: 240px;
+      height: 260px;
       overflow-y: auto;
       font-size: 12.5px;
-      line-height: 1.55;
-      margin-bottom: 10px;
+      line-height: 1.6;
+      margin-bottom: 12px;
       white-space: pre-wrap;
-      padding-right: 4px;
+      padding: 8px 10px 8px 0;
+      scrollbar-width: thin;
+      scrollbar-color: #2c3a52 transparent;
     }
-    .term-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 0; }
-    .term-bar input { margin-bottom: 0; font-family: ui-monospace, monospace; }
+    .term-log::-webkit-scrollbar { width: 8px; }
+    .term-log::-webkit-scrollbar-thumb { background: #2c3a52; border-radius: 4px; }
+    .term-log::-webkit-scrollbar-track { background: transparent; }
+    .term-log div { padding: 1px 0; }
+
+    .term-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 0;
+      background: #0a0f1a;
+      border: 1px solid #233044;
+      border-radius: var(--radius-sm);
+      padding: 4px 4px 4px 12px;
+    }
+    .term-bar span {
+      color: #4ade80;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .term-bar input {
+      margin-bottom: 0;
+      border: none;
+      background: transparent;
+      padding: 8px 4px;
+      font-family: var(--font-mono);
+      box-shadow: none !important;
+      flex: 1;
+    }
+    .term-bar input:focus { box-shadow: none !important; background: transparent; }
+    .term-bar button { flex-shrink: 0; }
+
+    /* ===== STUDENT GRID ===== */
     .student-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 8px;
-      margin-top: 10px;
+      gap: 10px;
+      margin-top: 12px;
     }
     .stu-card {
-      background: #0b101b;
+      background: var(--bg-1);
       border: 1px solid #273449;
-      border-radius: 10px;
-      padding: 12px;
+      border-radius: var(--radius-sm);
+      padding: 13px;
       text-align: left;
+      box-shadow: none;
+      color: var(--text);
+      transition: border-color .18s ease, background .18s ease, transform .12s ease, box-shadow .18s ease;
+      white-space: normal;
     }
-    .stu-card.selected { border-color: #38bdf8; background: #112238; }
+    .stu-card:hover { border-color: #3b4d6b; transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+    .stu-card.selected {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, #112238, #0e1a2c);
+      box-shadow: 0 0 0 1px rgba(56,189,248,.25), var(--shadow-glow);
+    }
+
+    /* ===== BADGE ===== */
     .badge {
       display: inline-block;
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
       background: #1f2937;
       color: #93c5fd;
+      letter-spacing: .02em;
+      border: 1px solid rgba(147,197,253,.15);
     }
+
+    /* ===== PANEL BOX ===== */
     .panel-box {
-      background: #0b101b;
+      background: var(--bg-1);
       border: 1px solid #273449;
-      border-radius: 10px;
-      padding: 12px;
+      border-radius: var(--radius-sm);
+      padding: 14px;
       margin-top: 12px;
       font-size: 12.5px;
       white-space: pre-wrap;
-      max-height: 240px;
+      max-height: 260px;
       overflow-y: auto;
+      font-family: var(--font-mono);
+      line-height: 1.6;
+      scrollbar-width: thin;
+      scrollbar-color: #2c3a52 transparent;
     }
+    .panel-box::-webkit-scrollbar { width: 8px; }
+    .panel-box::-webkit-scrollbar-thumb { background: #2c3a52; border-radius: 4px; }
+
+    /* ===== STREAM ===== */
     pre.stream {
-      background: #05080f;
+      background: linear-gradient(180deg, #060a12, #05080f);
       border: 1px solid #233044;
-      border-radius: 8px;
-      padding: 10px;
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
       font-size: 12px;
-      max-height: 200px;
+      font-family: var(--font-mono);
+      max-height: 220px;
       overflow: auto;
       margin: 0;
+      line-height: 1.6;
+      color: #cbd5e1;
+      scrollbar-width: thin;
+      scrollbar-color: #2c3a52 transparent;
     }
+    pre.stream::-webkit-scrollbar { width: 8px; }
+    pre.stream::-webkit-scrollbar-thumb { background: #2c3a52; border-radius: 4px; }
+
+    /* ===== AUTH CARD — WHITE GLASSMORPHISM ===== */
+    #authCard {
+      position: relative;
+      background: rgba(255, 255, 255, 0.10);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 20px;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+      padding: 24px;
+      overflow: hidden;
+    }
+    #authCard::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(600px 200px at 0% 0%, rgba(255,255,255,.18), transparent 60%),
+        radial-gradient(500px 220px at 100% 100%, rgba(129,140,248,.16), transparent 60%);
+      border-radius: inherit;
+    }
+    #authCard > * { position: relative; z-index: 1; }
+
+    #authCard .row button {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #f1f5f9;
+      box-shadow: none;
+      backdrop-filter: blur(8px);
+    }
+    #authCard .row button:hover {
+      background: rgba(255, 255, 255, 0.22);
+      box-shadow: 0 6px 18px rgba(0,0,0,.25);
+    }
+    #authCard .row button.green,
+    #authCard .row button[type="submit"] {
+      background: linear-gradient(180deg, rgba(56,189,248,.85), rgba(37,99,235,.85));
+      border-color: rgba(147,197,253,.5);
+    }
+
+    #authCard label.muted { color: #e2e8f0; }
+    #authCard input {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #f8fafc;
+      backdrop-filter: blur(6px);
+    }
+    #authCard input::placeholder { color: rgba(226, 232, 240, 0.6); }
+    #authCard input:hover { border-color: rgba(255,255,255,.42); }
+    #authCard input:focus {
+      border-color: rgba(125, 211, 252, 0.9);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.28);
+      background: rgba(255, 255, 255, 0.20);
+    }
+    #authCard button[type="submit"] {
+      background: linear-gradient(180deg, #38bdf8, #2563eb);
+      border: 1px solid rgba(147,197,253,.5);
+      box-shadow: 0 6px 20px rgba(37,99,235,.35);
+    }
+    #authCard button[type="submit"]:hover { box-shadow: 0 10px 28px rgba(37,99,235,.5); }
+    #authCard button.green {
+      background: linear-gradient(180deg, #34d399, #15803d);
+      border: 1px solid rgba(134,239,172,.45);
+      box-shadow: 0 6px 20px rgba(22,163,74,.35);
+    }
+
+    /* ===== TOP ACTIONS ===== */
+    #topActions { margin-top: 12px !important; }
+
+    /* ===== SECTION DIVIDERS ===== */
+    .card h2 + .muted { margin-bottom: 4px; }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 640px) {
+      body { padding: 12px 10px 30px; }
+      .card { padding: 14px; border-radius: 12px; }
+      h1 { letter-spacing: .03em; }
+      .term-log { height: 220px; }
+      .panel-box { max-height: 220px; }
+      .row button { flex: 1 1 auto; }
+      .term-bar { flex-wrap: wrap; }
+      .term-bar input { flex: 1 1 100%; order: 2; }
+      .term-bar button { order: 3; flex: 1 1 auto; }
+      .term-bar span { order: 1; }
+    }
+
+    @media (max-width: 400px) {
+      .lab-tabs { grid-template-columns: 1fr; }
+      .student-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ===== SELECTION ===== */
+    ::selection { background: rgba(56,189,248,.35); color: #fff; }
   </style>
 </head>
 <body>
@@ -134,7 +458,7 @@
 
   <!-- KUINGIA / KUJISAJILI -->
   <div id="authCard" class="card">
-    <div class="row" style="margin-bottom:12px;">
+    <div class="row" style="margin-bottom:14px;">
       <button id="tabLogin" type="button">Ingia</button>
       <button id="tabSignup" class="secondary" type="button">Jisajili Mwanafunzi</button>
     </div>
@@ -197,7 +521,7 @@
       <h3>Uliza Admin / Ujumbe wa Mwalimu</h3>
       <div class="muted">Ukikwama sehemu yoyote kwenye labu, muulize Admin hapa au angalia maelekezo aliyokutumia.</div>
       <div id="studentInbox" class="panel-box">Hakuna ujumbe bado.</div>
-      <form id="studentMsgForm" style="margin-top:10px;">
+      <form id="studentMsgForm" style="margin-top:12px;">
         <input id="studentMsgInput" type="text" required placeholder="Mfano: Bwana Admin hapa hatua ya 2 nimeshindwa, naelekeze..." />
         <button type="submit">Tuma Swali Kwa Admin</button>
       </form>
@@ -237,9 +561,9 @@
         <button id="refreshAdminBtn" type="button">Sasisha Data</button>
       </div>
 
-      <input id="filterIpInput" style="margin-top:10px;" type="text" placeholder="Chuja logs kwa IP (mfano: 196.249.)" />
+      <input id="filterIpInput" style="margin-top:12px;" type="text" placeholder="Chuja logs kwa IP (mfano: 196.249.)" />
 
-      <h3 style="margin-top:12px;">Wanafunzi Walioingia (Bonyeza Mwanafunzi Kumkagua)</h3>
+      <h3 style="margin-top:14px;">Wanafunzi Walioingia (Bonyeza Mwanafunzi Kumkagua)</h3>
       <div id="studentsList" class="student-grid"></div>
     </div>
 
@@ -248,20 +572,20 @@
       <h3 id="selStuTitle">Mwanafunzi: -</h3>
       <div id="selStuMeta" class="muted"></div>
 
-      <div class="row" style="margin-top:10px;">
+      <div class="row" style="margin-top:12px;">
         <button id="btnActivate" class="green" type="button">Rudisha Hali (ACTIVE)</button>
         <button id="btnSuspend" class="warn" type="button">Simamisha Labu (SUSPEND)</button>
         <button id="btnBlock" class="danger" type="button">Zuia / Block</button>
         <button id="btnReset" class="secondary" type="button">Anzisha Mwanzo (RESET)</button>
       </div>
 
-      <form id="adminMsgForm" style="margin-top:12px;">
+      <form id="adminMsgForm" style="margin-top:14px;">
         <label class="muted">Tuma Ujumbe / Maelekezo Moja Kwa Moja Kwenye Terminal Yake</label>
         <input id="adminMsgInput" type="text" required placeholder="Mfano: Jaribu kuchunguza muktadha wa hatua ya 2..." />
         <button class="green" type="submit">Tuma Ujumbe Kwa Mwanafunzi</button>
       </form>
 
-      <h3 style="margin-top:12px;">Ujumbe na Logs za Mwanafunzi Huyu</h3>
+      <h3 style="margin-top:14px;">Ujumbe na Logs za Mwanafunzi Huyu</h3>
       <div id="selStuActivity" class="panel-box"></div>
     </div>
 
@@ -313,19 +637,19 @@ function detectLineColor(text, fallbackColor) {
   if (
     /udhaifu|CRITICAL_LOGIC_VERIFIED|hitimishoLaMfumo|muundoWaNdani|ELEVATED|ACCESS_DENIED|403/i.test(s)
   ) {
-    return "#ff4d4f"; // Nyekundu wazi akipata/kukutana na udhaifu au ulinzi wa ndani
+    return "#ff4d4f";
   }
   if (/^lab>/i.test(s.trim())) {
-    return "#38bdf8"; // Command ya mtumiaji
+    return "#38bdf8";
   }
   if (/kidokezoChaUchunguzi|DALILI-|hatua|msaada|Amri rahisi/i.test(s)) {
-    return "#facc15"; // Dalili na mwongozo
+    return "#facc15";
   }
-  if (/[200]|[201]|Umeingia|imekamilika|UJUMBE KUTOKA KWA ADMIN/i.test(s)) {
-    return "#4ade80"; // Majibu ya mafanikio
+  if (/\[200\]|\[201\]|Umeingia|imekamilika|UJUMBE KUTOKA KWA ADMIN/i.test(s)) {
+    return "#4ade80";
   }
-  if (/[400]|[401]|[404]|[423]|haijatambulika|error/i.test(s)) {
-    return "#fb923c"; // Taarifa za hitilafu/kosa
+  if (/\[400\]|\[401\]|\[404\]|\[423\]|haijatambulika|error/i.test(s)) {
+    return "#fb923c";
   }
   return fallbackColor || "#e2e8f0";
 }
