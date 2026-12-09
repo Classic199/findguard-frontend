@@ -307,6 +307,23 @@
                 <button type="button" id="quickUserBtn" class="btn btn-outline" style="width: 100%;">
                     <i data-lucide="user-plus" size="18"></i> Jisajili kama Mtumiaji (Quick User)
                 </button>
+            <div id="registerBox" class="hidden" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(148,163,184,0.2);">
+                <div class="font-bold text-sm" style="margin-bottom: 8px;">Omba Akaunti Mpya (Hali ya Awali: PENDING)</div>
+                <div class="input-group">
+                    <label for="regEmail">Email</label>
+                    <input type="email" id="regEmail" class="input-control" placeholder="mfano@domain.com">
+                </div>
+                <div class="input-group">
+                    <label for="regPassword">Password</label>
+                    <input type="password" id="regPassword" class="input-control" placeholder="Weka password">
+                </div>
+                <div class="input-group">
+                    <label for="regNote">Maelezo / Kifaa Kilichopotea</label>
+                    <input type="text" id="regNote" class="input-control" placeholder="Mfano: Simu ilipotea jana usiku, naomba msaada...">
+                </div>
+                <button type="button" id="submitRegisterBtn" class="btn btn-primary" style="width: 100%;">Tuma Ombi la Akaunti</button>
+                <div id="registerStatus" class="text-xs mt-1" style="color: var(--text-muted);"></div>
+            </div>
             </form>
         </div>
     </div>
@@ -791,6 +808,140 @@
 
         lucide.createIcons();
         initDashboard();
-    </script>
+    
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, (m) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        document.getElementById('quickUserBtn')?.addEventListener('click', () => {
+            document.getElementById('registerBox')?.classList.toggle('hidden');
+            document.getElementById('regEmail')?.focus();
+        });
+
+        document.getElementById('submitRegisterBtn')?.addEventListener('click', async () => {
+            const email = document.getElementById('regEmail')?.value.trim();
+            const password = document.getElementById('regPassword')?.value.trim();
+            const note = document.getElementById('regNote')?.value.trim();
+            const statusEl = document.getElementById('registerStatus');
+            if (!email || !password) {
+                if (statusEl) statusEl.textContent = 'Weka email na password kwanza.';
+                return;
+            }
+            try {
+                const res = await apiFetch('/api/v1/auth/register', {
+                    method: 'POST',
+                    body: JSON.stringify({ email, password, note })
+                });
+                if (statusEl) {
+                    statusEl.textContent = res.message || 'Akaunti ipo PENDING. Subiri Admin aikubali.';
+                }
+                document.getElementById('regEmail').value = '';
+                document.getElementById('regPassword').value = '';
+                document.getElementById('regNote').value = '';
+            } catch (err) {
+                if (statusEl) statusEl.textContent = err.message || 'Imeshindwa kujisajili.';
+            }
+        });
+
+        async function loadPendingUsers() {
+            const wrap = document.getElementById('pendingUsersList');
+            if (!wrap) return;
+            try {
+                const data = await apiFetch('/api/v1/admin/pending-users');
+                const list = Array.isArray(data) ? data : (data.users || []);
+                if (!list.length) {
+                    wrap.innerHTML = '<div style="color: var(--text-muted);">Hakuna watumiaji wa kawaida kwa sasa.</div>';
+                    return;
+                }
+                wrap.innerHTML = list.map((u) => `
+                    <div style="padding: 10px; border: 1px solid rgba(148,163,184,0.2); border-radius: 8px; background: rgba(15,23,42,0.5);">
+                        <div class="font-bold">ID: ${u.id} — ${escapeHtml(u.email)}</div>
+                        <div style="color: var(--text-muted); margin-top: 2px;">Status: <b>${escapeHtml(u.account_status)}</b> | Commands: ${u.can_issue_commands ? 'Allowed' : 'Denied'}</div>
+                        ${u.registration_note ? `<div style="margin-top: 4px;">Maelezo: ${escapeHtml(u.registration_note)}</div>` : ''}
+                        <div style="display: flex; gap: 8px; margin-top: 8px;">
+                            <button type="button" class="btn btn-primary" style="padding: 5px 10px; font-size: 0.75rem;" onclick="decideUser(${u.id}, 'APPROVE')">Approve</button>
+                            <button type="button" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.75rem;" onclick="decideUser(${u.id}, 'REJECT')">Reject</button>
+                            <button type="button" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.75rem;" onclick="selectMsgTarget(${u.id})">Ujumbe</button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                wrap.innerHTML = `<div style="color: var(--danger);">${escapeHtml(err.message)}</div>`;
+            }
+        }
+
+        window.decideUser = async function(userId, decision) {
+            try {
+                await apiFetch(`/api/v1/admin/users/${userId}/decision`, {
+                    method: 'POST',
+                    body: JSON.stringify({ decision })
+                });
+                alert(`Uamuzi wa ${decision} umehifadhiwa kwa User #${userId}.`);
+                loadPendingUsers();
+            } catch (err) {}
+        };
+
+        window.selectMsgTarget = function(userId) {
+            const inp = document.getElementById('msgTargetUserId');
+            if (inp) inp.value = String(userId);
+            loadSupportMessages();
+        };
+
+        async function loadSupportMessages() {
+            const box = document.getElementById('supportMessagesList');
+            if (!box) return;
+            const isAdmin = String(sessionData?.role || '').toUpperCase() === 'ADMIN';
+            const targetId = isAdmin ? document.getElementById('msgTargetUserId')?.value.trim() : '';
+            const q = targetId ? `?userId=${encodeURIComponent(targetId)}` : '';
+            try {
+                const data = await apiFetch(`/api/v1/support/messages${q}`);
+                const msgs = Array.isArray(data) ? data : (data.messages || []);
+                if (!msgs.length) {
+                    box.innerHTML = '<div class="text-xs" style="color: var(--text-muted);">Hakuna ujumbe bado.</div>';
+                    return;
+                }
+                box.innerHTML = msgs.map((m) => `
+                    <div style="padding: 8px; border-radius: 6px; background: rgba(30,41,59,0.7);">
+                        <div class="text-xs font-bold">${escapeHtml(m.sender_role)} (User #${m.user_id} - ${escapeHtml(m.user_email)})</div>
+                        <div class="text-xs" style="margin-top: 2px;">${escapeHtml(m.text)}</div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                box.innerHTML = `<div class="text-xs" style="color: var(--danger);">${escapeHtml(err.message)}</div>`;
+            }
+        }
+
+        document.getElementById('refreshPendingBtn')?.addEventListener('click', loadPendingUsers);
+        document.getElementById('refreshMessagesBtn')?.addEventListener('click', loadSupportMessages);
+        document.getElementById('sendSupportMsgBtn')?.addEventListener('click', async () => {
+            const text = document.getElementById('supportMsgInput')?.value.trim();
+            const isAdmin = String(sessionData?.role || '').toUpperCase() === 'ADMIN';
+            const targetUserId = isAdmin ? Number(document.getElementById('msgTargetUserId')?.value.trim() || 0) : undefined;
+            if (!text) return;
+            try {
+                await apiFetch('/api/v1/support/messages', {
+                    method: 'POST',
+                    body: JSON.stringify({ text, ...(targetUserId ? { target_user_id: targetUserId } : {}) })
+                });
+                document.getElementById('supportMsgInput').value = '';
+                loadSupportMessages();
+            } catch (err) {}
+        });
+
+        const _origInitDashboard = typeof initDashboard === 'function' ? initDashboard : null;
+        if (_origInitDashboard) {
+            initDashboard = function() {
+                _origInitDashboard();
+                const isAdmin = String(sessionData?.role || '').toUpperCase() === 'ADMIN';
+                document.getElementById('approvalPanel')?.classList.toggle('hidden', !isAdmin);
+                document.getElementById('adminTargetUserWrap')?.classList.toggle('hidden', !isAdmin);
+                if (isAdmin) loadPendingUsers();
+                loadSupportMessages();
+            };
+        }
+
+</script>
 </body>
 </html>
