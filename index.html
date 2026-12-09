@@ -858,12 +858,14 @@
                 wrap.innerHTML = list.map((u) => `
                     <div style="padding: 10px; border: 1px solid rgba(148,163,184,0.2); border-radius: 8px; background: rgba(15,23,42,0.5);">
                         <div class="font-bold">ID: ${u.id} — ${escapeHtml(u.email)}</div>
-                        <div style="color: var(--text-muted); margin-top: 2px;">Status: <b>${escapeHtml(u.account_status)}</b> | Commands: ${u.can_issue_commands ? 'Allowed' : 'Denied'}</div>
+                        <div style="color: var(--text-muted); margin-top: 2px;">Status: <b>${escapeHtml(u.account_status)}</b> | Commands: ${u.can_issue_commands ? 'Allowed' : 'Denied'} | Logged In: <b>${u.has_logged_in ? 'Ndiyo' : 'Hapana'}</b></div>
                         ${u.registration_note ? `<div style="margin-top: 4px;">Maelezo: ${escapeHtml(u.registration_note)}</div>` : ''}
-                        <div style="display: flex; gap: 8px; margin-top: 8px;">
+                        ${u.feedback ? `<div style="margin-top: 4px; color: #34d399;">Feedback: ${escapeHtml(u.feedback)}</div>` : ''}
+                        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;">
                             <button type="button" class="btn btn-primary" style="padding: 5px 10px; font-size: 0.75rem;" onclick="decideUser(${u.id}, 'APPROVE')">Approve</button>
                             <button type="button" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.75rem;" onclick="decideUser(${u.id}, 'REJECT')">Reject</button>
                             <button type="button" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.75rem;" onclick="selectMsgTarget(${u.id})">Ujumbe</button>
+                            <button type="button" class="btn btn-outline" style="padding: 5px 10px; font-size: 0.75rem; border-color: rgba(239,68,68,0.6); color: #f87171;" onclick="deleteUser(${u.id}, '${escapeHtml(u.email)}')">Futa Kabisa</button>
                         </div>
                     </div>
                 `).join('');
@@ -941,6 +943,33 @@
                 loadSupportMessages();
             };
         }
+
+
+        window.deleteUser = async function(userId, emailText) {
+            if (!confirm(`Una uhakika unataka kumfuta kabisa mtumiaji ${emailText} (ID #${userId})?`)) return;
+            try {
+                await apiFetch(`/api/v1/admin/users/${userId}`, { method: 'DELETE' });
+                alert(`Akaunti ya ${emailText} imefutwa kabisa.`);
+                loadPendingUsers();
+            } catch (err) {}
+        };
+
+        document.getElementById('sendFeedbackBtn')?.addEventListener('click', async () => {
+            const fb = document.getElementById('feedbackInput')?.value.trim();
+            if (!fb) {
+                alert('Andika feedback yako kwanza.');
+                return;
+            }
+            try {
+                await apiFetch('/api/v1/support/feedback', {
+                    method: 'POST',
+                    body: JSON.stringify({ feedback: fb })
+                });
+                document.getElementById('feedbackInput').value = '';
+                alert('Asante! Feedback yako imetumwa kwa Admin.');
+                loadSupportMessages();
+            } catch (err) {}
+        });
 
 </script>
 </body>
