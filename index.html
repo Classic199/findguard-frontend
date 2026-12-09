@@ -1238,34 +1238,7 @@
         });
 
 
-document.getElementById('quickUserBtn')?\.addEventListener('click', () => {
-    const box = document.getElementById('registerBox');
-    if (box) {
-        box.classList.remove('hidden');
-        box.style.display = 'block';
-    }
-    document.getElementById('regEmail')?\.focus();
-});
-
-document.getElementById('submitRegisterBtn')?\.addEventListener('click', async () => {
-    const email = (document.getElementById('regEmail')?\.value || document.getElementById('email')?\.value || '').trim();
-    const password = (document.getElementById('regPassword')?\.value || document.getElementById('password')?\.value || '').trim();
-    const note = (document.getElementById('regNote')?\.value || '').trim();
-    const statusEl = document.getElementById('registerStatus');
-
-    if (!email || !password) {
-        if (statusEl) statusEl.textContent = 'Weka email na password kwanza.';
-        return;
-    }
-    if (statusEl) statusEl.textContent = 'Inatuma ombi la akaunti (PENDING)...';
-
-    try {
-        const res = await fetch(`${API_BASE}/api/v1/auth/register`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password, note })
-        });
-        const data = await res.json().catch(() => ({}));
+const data = await res.json().catch(() => ({}));
         if (!res.ok) {
             if (statusEl) statusEl.textContent = data.error || 'Imeshindwa kusajili akaunti.';
             return;
@@ -1399,6 +1372,81 @@ window.addEventListener('DOMContentLoaded', function () {
         });
 
         const data = await res.json().catch(function () { return {}; });
+        if (!res.ok) {
+          if (statusEl) statusEl.textContent = data.error || 'Imeshindwa kusajili akaunti.';
+          return;
+        }
+
+        if (statusEl) {
+          statusEl.textContent = data.message || 'Akaunti imesajiliwa na ipo PENDING. Subiri Admin aikubali.';
+        }
+        if (document.getElementById('regEmail')) document.getElementById('regEmail').value = '';
+        if (document.getElementById('regPassword')) document.getElementById('regPassword').value = '';
+        if (document.getElementById('regNote')) document.getElementById('regNote').value = '';
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Hitilafu ya mtandao wakati wa kutuma ombi.';
+      }
+    };
+  }
+});
+</script>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var quickBtn = document.getElementById('quickUserBtn');
+  var regBox = document.getElementById('registerBox');
+  var submitBtn = document.getElementById('submitRegisterBtn');
+
+  function openRegisterBox() {
+    if (regBox) {
+      regBox.classList.remove('hidden');
+      regBox.style.setProperty('display', 'block', 'important');
+    }
+    var emailInput = document.getElementById('regEmail');
+    if (emailInput) emailInput.focus();
+  }
+
+  if (quickBtn) {
+    quickBtn.onclick = function (e) {
+      if (e) e.preventDefault();
+      openRegisterBox();
+    };
+  }
+
+  if (submitBtn) {
+    submitBtn.onclick = async function (e) {
+      if (e) e.preventDefault();
+      openRegisterBox();
+
+      var regEmailEl = document.getElementById('regEmail') || document.getElementById('email');
+      var regPassEl = document.getElementById('regPassword') || document.getElementById('password');
+      var regNoteEl = document.getElementById('regNote');
+      var statusEl = document.getElementById('registerStatus');
+
+      var email = regEmailEl && regEmailEl.value ? regEmailEl.value.trim() : '';
+      var password = regPassEl && regPassEl.value ? regPassEl.value.trim() : '';
+      var note = regNoteEl && regNoteEl.value ? regNoteEl.value.trim() : '';
+
+      if (!email || !password) {
+        if (statusEl) statusEl.textContent = 'Weka email na password kwanza.';
+        return;
+      }
+
+      if (statusEl) statusEl.textContent = 'Inatuma ombi la akaunti (PENDING)...';
+
+      try {
+        var baseUrl = (typeof API_BASE !== 'undefined' && API_BASE)
+          ? API_BASE
+          : 'https://findguard-api-production-5ecb6ccf.up.railway.app';
+
+        var res = await fetch(baseUrl + '/api/v1/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email, password: password, note: note })
+        });
+
+        var data = await res.json().catch(function () { return {}; });
         if (!res.ok) {
           if (statusEl) statusEl.textContent = data.error || 'Imeshindwa kusajili akaunti.';
           return;
