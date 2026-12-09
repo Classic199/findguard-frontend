@@ -505,7 +505,9 @@
         });
 
         document.getElementById('quickUserBtn').addEventListener('click', async () => {
-            alert("Mfumo wa Quick User: Tafadhali wasiliana na Admin kuhakikisha akaunti yako.");
+            document.getElementById('email').value = 'khalid@example.com';
+            document.getElementById('password').value = 'UserPass123!';
+            document.getElementById('loginForm').requestSubmit();
         });
 
         document.getElementById('logoutBtn').addEventListener('click', () => {
