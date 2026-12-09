@@ -13,7 +13,7 @@
       font-family: system-ui, -apple-system, sans-serif;
       padding: 16px;
     }
-    .wrap { max-width: 780px; margin: 0 auto; }
+    .wrap { max-width: 920px; margin: 0 auto; }
     .card {
       background: #111827;
       border: 1px solid #243044;
@@ -23,7 +23,7 @@
     }
     h1, h2, h3 { margin: 0 0 8px 0; }
     .muted { color: #9ca3af; font-size: 13px; line-height: 1.45; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     input, select, textarea {
       width: 100%;
       background: #0b101b;
@@ -39,13 +39,15 @@
       color: #fff;
       border: none;
       border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 14px;
+      padding: 9px 13px;
+      font-size: 13.5px;
       font-weight: 600;
       cursor: pointer;
     }
     button.secondary { background: #1f2937; border: 1px solid #374151; }
     button.green { background: #15803d; }
+    button.warn { background: #b45309; }
+    button.danger { background: #b91c1c; }
     .hidden { display: none; }
     .lab-tabs {
       display: grid;
@@ -53,15 +55,8 @@
       gap: 8px;
       margin-top: 10px;
     }
-    .lab-btn {
-      text-align: left;
-      background: #172033;
-      border: 1px solid #2c3a52;
-    }
-    .lab-btn.active {
-      border-color: #38bdf8;
-      background: #172b46;
-    }
+    .lab-btn { text-align: left; background: #172033; border: 1px solid #2c3a52; }
+    .lab-btn.active { border-color: #38bdf8; background: #172b46; }
     .term-box {
       background: #05080f;
       border: 1px solid #233044;
@@ -78,15 +73,41 @@
       margin-bottom: 10px;
       white-space: pre-wrap;
     }
-    .term-bar {
-      display: flex;
+    .term-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 0; }
+    .term-bar input { margin-bottom: 0; font-family: ui-monospace, monospace; }
+    .student-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 8px;
-      align-items: center;
-      margin-bottom: 0;
+      margin-top: 10px;
     }
-    .term-bar input {
-      margin-bottom: 0;
-      font-family: ui-monospace, monospace;
+    .stu-card {
+      background: #0b101b;
+      border: 1px solid #273449;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: left;
+    }
+    .stu-card.selected { border-color: #38bdf8; background: #112238; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #1f2937;
+      color: #93c5fd;
+    }
+    .panel-box {
+      background: #0b101b;
+      border: 1px solid #273449;
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 12px;
+      font-size: 12.5px;
+      white-space: pre-wrap;
+      max-height: 240px;
+      overflow-y: auto;
     }
     pre.stream {
       background: #05080f;
@@ -94,20 +115,9 @@
       border-radius: 8px;
       padding: 10px;
       font-size: 12px;
-      max-height: 220px;
+      max-height: 200px;
       overflow: auto;
       margin: 0;
-    }
-    .list-box {
-      background: #0b101b;
-      border: 1px solid #233044;
-      border-radius: 8px;
-      padding: 10px;
-      margin-top: 10px;
-      font-size: 12.5px;
-      white-space: pre-wrap;
-      max-height: 240px;
-      overflow-y: auto;
     }
   </style>
 </head>
@@ -151,12 +161,12 @@
   <div id="studentArea" class="hidden">
     <div class="card">
       <h2>Chagua Labu Yako</h2>
-      <div class="muted">Bonyeza labu unayotaka kufanyia kazi. Sehemu ya uchunguzi na terminal yake itafunguka hapo hapo.</div>
+      <div class="muted">Bonyeza labu unayotaka kufanyia kazi. Maelezo na terminal yake vitafunguka hapo hapo.</div>
 
       <div class="lab-tabs">
         <button type="button" class="lab-btn active" data-lab="1">
           <div><b>Labu 1 · CRITICAL</b></div>
-          <div class="muted">Uchunguzi wa mfumo na siri za ndani</div>
+          <div class="muted">Uchunguzi wa mfumo na logic</div>
         </button>
         <button type="button" class="lab-btn" data-lab="2">
           <div><b>Labu 2 · HIGH</b></div>
@@ -168,11 +178,9 @@
         </button>
       </div>
 
-      <!-- SEHEMU INAYOFUNGUKA KWA LABU ILIYOCHAGULIWA -->
       <div id="activeLabPanel" class="term-box">
         <h3 id="labTitle">Labu 1 · CRITICAL</h3>
         <div id="labDesc" class="muted"></div>
-
         <div id="termLog" class="term-log"></div>
 
         <form id="termForm" class="term-bar">
@@ -183,9 +191,20 @@
       </div>
     </div>
 
+    <!-- ULIZA ADMIN / MAELEKEZO YA MWALIMU -->
+    <div class="card">
+      <h3>Uliza Admin / Ujumbe wa Mwalimu</h3>
+      <div class="muted">Ukikwama sehemu yoyote kwenye labu, muulize Admin hapa au angalia maelekezo aliyokutumia.</div>
+      <div id="studentInbox" class="panel-box">Hakuna ujumbe bado.</div>
+      <form id="studentMsgForm" style="margin-top:10px;">
+        <input id="studentMsgInput" type="text" required placeholder="Mfano: Bwana Admin hapa hatua ya 2 nimeshindwa, naelekeze..." />
+        <button type="submit">Tuma Swali Kwa Admin</button>
+      </form>
+    </div>
+
+    <!-- WASILISHA RIPOTI -->
     <div class="card">
       <h3>Wasilisha Ripoti ya Udhaifu (Finding)</h3>
-      <div class="muted">Ukishapata udhaifu kwenye labu yoyote, eleza ulichogundua na utume ripoti.</div>
       <form id="findingForm">
         <label class="muted">Labu</label>
         <select id="findingPlatform">
@@ -206,16 +225,48 @@
     </div>
   </div>
 
-  <!-- DASHIBODI YA ADMIN -->
+  <!-- DASHIBODI KUU YA ADMIN -->
   <div id="adminArea" class="hidden">
     <div class="card">
-      <h2>Dashibodi ya Admin</h2>
-      <div class="row" style="margin-bottom:10px;">
+      <div class="row" style="justify-content:space-between;">
+        <div>
+          <h2>Kituo cha Uongozi cha Admin</h2>
+          <div id="adminSummary" class="muted">Inapakia data...</div>
+        </div>
         <button id="refreshAdminBtn" type="button">Sasisha Data</button>
       </div>
-      <input id="filterIpInput" type="text" placeholder="Chuja kwa IP (mfano: 196.249.)" />
-      <div id="adminSummary" class="muted">Bonyeza "Sasisha Data" kuona wanafunzi, logs, na ripoti.</div>
-      <div id="adminDetails" class="list-box">Hakuna data iliyovutwa bado.</div>
+
+      <input id="filterIpInput" style="margin-top:10px;" type="text" placeholder="Chuja logs kwa IP (mfano: 196.249.)" />
+
+      <h3 style="margin-top:12px;">Wanafunzi Walioingia (Bonyeza Mwanafunzi Kumkagua)</h3>
+      <div id="studentsList" class="student-grid"></div>
+    </div>
+
+    <!-- PANEL YA MWANAFUNZI ALIYECHAGULIWA -->
+    <div id="selectedStudentCard" class="card hidden">
+      <h3 id="selStuTitle">Mwanafunzi: -</h3>
+      <div id="selStuMeta" class="muted"></div>
+
+      <div class="row" style="margin-top:10px;">
+        <button id="btnActivate" class="green" type="button">Rudisha Hali (ACTIVE)</button>
+        <button id="btnSuspend" class="warn" type="button">Simamisha Labu (SUSPEND)</button>
+        <button id="btnBlock" class="danger" type="button">Zuia / Block</button>
+        <button id="btnReset" class="secondary" type="button">Anzisha Mwanzo (RESET)</button>
+      </div>
+
+      <form id="adminMsgForm" style="margin-top:12px;">
+        <label class="muted">Tuma Ujumbe / Maelekezo Moja Kwa Moja Kwenye Terminal Yake</label>
+        <input id="adminMsgInput" type="text" required placeholder="Mfano: Jaribu kuchunguza muktadha wa hatua ya 2..." />
+        <button class="green" type="submit">Tuma Ujumbe Kwa Mwanafunzi</button>
+      </form>
+
+      <h3 style="margin-top:12px;">Ujumbe na Logs za Mwanafunzi Huyu</h3>
+      <div id="selStuActivity" class="panel-box"></div>
+    </div>
+
+    <div class="card">
+      <h3>Ripoti Zilizowasilishwa na Logs za Mfumo</h3>
+      <div id="adminGlobalBox" class="panel-box"></div>
     </div>
   </div>
 
@@ -228,11 +279,13 @@
 <script>
 const API = "https://findguard-api-production.up.railway.app";
 let currentLab = "1";
+let adminData = { students: [], logs: [], findings: [] };
+let selectedStudentId = "";
 
 const LAB_INFO = {
   "1": {
     title: "Labu 1 · CRITICAL",
-    desc: "Lengo: Chunguza muundo wa mfumo wa ndani na utafute udhaifu wa logic wa kiwango cha CRITICAL. Tumia akili na uchunguzi kwenye terminal."
+    desc: "Lengo: Chunguza muundo wa mfumo wa ndani na utafute udhaifu wa logic wa kiwango cha CRITICAL. Andika 'msaada' kuanza."
   },
   "2": {
     title: "Labu 2 · HIGH",
@@ -244,9 +297,7 @@ const LAB_INFO = {
   }
 };
 
-function getToken() {
-  return localStorage.getItem("ksl_token") || "";
-}
+function getToken() { return localStorage.getItem("ksl_token") || ""; }
 function setToken(t) {
   if (t) localStorage.setItem("ksl_token", t);
   else localStorage.removeItem("ksl_token");
@@ -278,6 +329,15 @@ async function apiReq(path, method = "GET", body = null, extraHeaders = {}) {
   const data = await res.json().catch(() => ({}));
   logStream(`${method} ${path} -> ${res.status}`, data);
   return { status: res.status, data };
+}
+
+function renderStudentMessages(messages) {
+  const box = document.getElementById("studentInbox");
+  if (!messages || !messages.length) {
+    box.textContent = "Hakuna ujumbe bado.";
+    return;
+  }
+  box.textContent = messages.map(m => `[${m.from}] ${m.text}`).join("\n");
 }
 
 function selectLab(labNum) {
@@ -325,7 +385,9 @@ async function refreshView() {
   }
 
   const u = res.data.user;
-  document.getElementById("sessionInfo").textContent = `Akaunti: ${u.username} (${u.id}) · Nafasi: ${u.role}`;
+  const ws = res.data.workspace || {};
+  document.getElementById("sessionInfo").textContent =
+    `Akaunti: ${u.username} (${u.id}) · Nafasi: ${u.role} · Hali ya Labu: ${ws.status || "ACTIVE"}`;
   document.getElementById("topActions").classList.remove("hidden");
   document.getElementById("authCard").classList.add("hidden");
 
@@ -337,6 +399,10 @@ async function refreshView() {
     document.getElementById("studentArea").classList.remove("hidden");
     document.getElementById("adminArea").classList.add("hidden");
     selectLab(currentLab);
+    renderStudentMessages(ws.messages || []);
+    (ws.messages || []).filter(m => m.senderRole === "ADMIN").forEach(m => {
+      writeTerm(`[UJUMBE KUTOKA KWA ADMIN]: ${m.text}`, "#fde047");
+    });
   }
 }
 
@@ -383,7 +449,7 @@ document.getElementById("termForm").addEventListener("submit", async (e) => {
     writeTerm([
       "Amri rahisi:",
       "  msaada             - Onyesha amri hizi",
-      "  hali               - Angalia hali ya session na maendeleo yako",
+      "  hali               - Angalia hali ya session na ujumbe wa Admin",
       "  chunguza [hoja]    - Tuma uchunguzi kwenye labu ya sasa",
       "  futa               - Safisha skrini ya terminal"
     ].join("\n"), "#fde047");
@@ -397,7 +463,17 @@ document.getElementById("termForm").addEventListener("submit", async (e) => {
 
   if (cmd === "hali" || cmd === "status") {
     const s = await apiReq("/api/v1/lab/session", "GET");
-    writeTerm(`[${s.status}] ` + JSON.stringify(s.data.workspace || s.data, null, 2), "#86efac");
+    if (s.status === 200) {
+      renderStudentMessages(s.data.workspace?.messages || []);
+      writeTerm(JSON.stringify({
+        status: s.data.workspace?.status,
+        hatuaLabu1: s.data.workspace?.criticalPuzzle?.step,
+        muktadhaLabu2: s.data.workspace?.org?.activeContext,
+        hatuaLabu3: s.data.workspace?.pipeline?.stage
+      }, null, 2), "#86efac");
+    } else {
+      writeTerm(`[${s.status}] ` + (s.data.error || "Hitilafu"), "#fca5a5");
+    }
     return;
   }
 
@@ -419,6 +495,19 @@ document.getElementById("termForm").addEventListener("submit", async (e) => {
   writeTerm("Amri haijatambulika. Andika 'msaada'.", "#fca5a5");
 });
 
+document.getElementById("studentMsgForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const inp = document.getElementById("studentMsgInput");
+  const text = inp.value.trim();
+  if (!text) return;
+  const res = await apiReq("/api/v1/lab/message", "POST", { text });
+  if (res.status === 201 || res.status === 200) {
+    inp.value = "";
+    renderStudentMessages(res.data.messages || []);
+    writeTerm("[WEWE -> ADMIN]: " + text, "#93c5fd");
+  }
+});
+
 document.getElementById("findingForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const platform = document.getElementById("findingPlatform").value;
@@ -431,20 +520,98 @@ document.getElementById("findingForm").addEventListener("submit", async (e) => {
   }
 });
 
+function renderSelectedStudent() {
+  const card = document.getElementById("selectedStudentCard");
+  const stu = adminData.students.find(s => s.id === selectedStudentId);
+  if (!stu) {
+    card.classList.add("hidden");
+    return;
+  }
+  card.classList.remove("hidden");
+  document.getElementById("selStuTitle").textContent = `Mwanafunzi: ${stu.username} (${stu.id})`;
+  document.getElementById("selStuMeta").textContent =
+    `Hali: ${stu.status} | IP: ${stu.lastIp} | Hatua Labu 1: ${stu.criticalStep}/3 | Pipeline: ${stu.pipelineStage}`;
+
+  const stuLogs = adminData.logs.filter(l => l.userId === stu.id).slice(0, 15);
+  const msgsText = (stu.messages || []).map(m => `[${m.from}] ${m.text}`).join("\n") || "Hakuna ujumbe.";
+  const logsText = stuLogs.map(l => `[${l.platform}] ${l.action} -> ${l.statusCode} (${l.detail})`).join("\n") || "Hakuna logs bado.";
+
+  document.getElementById("selStuActivity").textContent =
+    "MAONGEZI / UJUMBE:\n" + msgsText + "\n\nSHUGHULI ZAKE (LOGS):\n" + logsText;
+}
+
+function renderAdmin() {
+  const { students, logs, findings } = adminData;
+  document.getElementById("adminSummary").textContent =
+    `Wanafunzi Walioingia: ${students.length} | Logs: ${logs.length} | Ripoti: ${findings.length}`;
+
+  const grid = document.getElementById("studentsList");
+  grid.innerHTML = "";
+  if (!students.length) {
+    grid.innerHTML = `<div class="muted">Hakuna mwanafunzi aliyeingia bado.</div>`;
+  } else {
+    students.forEach((s) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "stu-card" + (s.id === selectedStudentId ? " selected" : "");
+      btn.innerHTML = `
+        <div><b>${s.username}</b> <span class="badge">${s.status}</span></div>
+        <div class="muted">${s.id} · IP: ${s.lastIp}</div>
+        <div class="muted">Labu 1: Hatua ${s.criticalStep}/3 · ${s.pipelineStage}</div>
+      `;
+      btn.addEventListener("click", () => {
+        selectedStudentId = s.id;
+        renderAdmin();
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  renderSelectedStudent();
+
+  const findingsTxt = findings.map(f => `[${f.severity} · ${f.platform}] ${f.username} (${f.id}): ${f.notes}`).join("\n") || "Hakuna ripoti.";
+  const logsTxt = logs.slice(0, 12).map(l => `${l.ip} | ${l.username} | ${l.platform} | ${l.action} | ${l.statusCode}`).join("\n") || "Hakuna logs.";
+  document.getElementById("adminGlobalBox").textContent =
+    "RIPOTI ZA WANAFUNZI:\n" + findingsTxt + "\n\nLOGS ZA KARIBUNI:\n" + logsTxt;
+}
+
+async function sendStudentAction(action) {
+  if (!selectedStudentId) return;
+  const res = await apiReq("/api/v1/admin/student/action", "POST", { studentId: selectedStudentId, action });
+  if (res.status === 200) loadAdmin();
+}
+
+document.getElementById("btnActivate").addEventListener("click", () => sendStudentAction("ACTIVATE"));
+document.getElementById("btnSuspend").addEventListener("click", () => sendStudentAction("SUSPEND"));
+document.getElementById("btnBlock").addEventListener("click", () => sendStudentAction("BLOCK"));
+document.getElementById("btnReset").addEventListener("click", () => sendStudentAction("RESET"));
+
+document.getElementById("adminMsgForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!selectedStudentId) return;
+  const inp = document.getElementById("adminMsgInput");
+  const message = inp.value.trim();
+  if (!message) return;
+  const res = await apiReq("/api/v1/admin/student/message", "POST", { studentId: selectedStudentId, message });
+  if (res.status === 200) {
+    inp.value = "";
+    loadAdmin();
+  }
+});
+
 async function loadAdmin() {
   const ip = encodeURIComponent(document.getElementById("filterIpInput").value.trim());
   const res = await apiReq(`/api/v1/admin/dashboard?ip=${ip}`, "GET");
   if (res.status === 200) {
-    const d = res.data;
-    const students = d.students || [];
-    const logs = d.logs || [];
-    const findings = d.findings || [];
-    document.getElementById("adminSummary").textContent =
-      `Wanafunzi: ${students.length} | Logs: ${logs.length} | Ripoti: ${findings.length}`;
-    document.getElementById("adminDetails").textContent =
-      "WANAFUNZI:\n" + JSON.stringify(students, null, 2) +
-      "\n\nRIPOTI:\n" + JSON.stringify(findings, null, 2) +
-      "\n\nLOGS ZA KARIBUNI:\n" + JSON.stringify(logs.slice(0, 10), null, 2);
+    adminData = {
+      students: res.data.students || [],
+      logs: res.data.logs || [],
+      findings: res.data.findings || []
+    };
+    if (!selectedStudentId && adminData.students.length) {
+      selectedStudentId = adminData.students[0].id;
+    }
+    renderAdmin();
   }
 }
 
