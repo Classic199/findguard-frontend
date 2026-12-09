@@ -835,15 +835,20 @@ async function apiReq(path, method = "GET", body = null, extraHeaders = {}) {
   const headers = Object.assign({ "Content-Type": "application/json" }, extraHeaders);
   const tok = getToken();
   if (tok) headers["Authorization"] = "Bearer " + tok;
-  const res = await fetch(API + path, {
-    method,
-    credentials: "include",
-    headers,
-    body: body ? JSON.stringify(body) : undefined
-  });
-  const data = await res.json().catch(() => ({}));
-  logStream(method + " " + path + " -> " + res.status, data);
-  return { status: res.status, data };
+  try {
+    const res = await fetch(API + path, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const data = await res.json().catch(() => ({}));
+    logStream(method + " " + path + " -> " + res.status, data);
+    return { status: res.status, data };
+  } catch (err) {
+    const info = { error: err && err.message ? err.message : String(err), url: API + path };
+    logStream("NETWORK ERROR " + method + " " + path, info);
+    return { status: 0, data: info };
+  }
 }
 
 function renderStudentMessages(messages) {
