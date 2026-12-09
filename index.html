@@ -694,7 +694,8 @@
             tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Inapakia logs...</td></tr>';
             
             try {
-                const logs = await apiFetch('/api/v1/admin/audit-logs');
+                const rawLogs = await apiFetch('/api/v1/admin/audit-logs');
+                const logs = Array.isArray(rawLogs) ? rawLogs : (rawLogs.logs || []);
                 
                 if (!logs || logs.length === 0) {
                     tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Hakuna logs zilizopatikana.</td></tr>';
