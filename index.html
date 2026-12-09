@@ -473,6 +473,27 @@
                     <button type="button" id="sendFeedbackBtn" class="btn btn-outline" style="width: 100%; margin-top: 8px;">Tuma Feedback ya Kukamilisha</button>
                 </div>
             </div>
+
+            <div id="userDeviceSetupCard" class="glass-panel" style="margin-top: 20px;">
+                <h3 class="section-title" style="margin: 0 0 12px 0;"><i data-lucide="smartphone"></i> Sajili / Weka Taarifa za Kifaa Chako</h3>
+                <div class="input-group">
+                    <label for="userDevName">Jina la Kifaa</label>
+                    <input type="text" id="userDevName" class="input-control" placeholder="Mfano: Samsung Galaxy A55 / Tecno Camon 30">
+                </div>
+                <div class="input-group">
+                    <label for="userDevUuid">UUID / Kitambulisho cha Kifaa (Hiari)</label>
+                    <input type="text" id="userDevUuid" class="input-control" placeholder="Mfano: imei-358910001 / fg-dev-09">
+                </div>
+                <div class="input-group">
+                    <label for="userDevNote">Maelezo ya Kifaa / Eneo la Mwisho (Hiari)</label>
+                    <input type="text" id="userDevNote" class="input-control" placeholder="Mfano: Kiliachwa mezani au kilipotea Kariakoo">
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" id="saveUserDeviceBtn" class="btn btn-primary" style="flex: 1;">Hifadhi &amp; Fuatilia Kifaa</button>
+                    <button type="button" id="useMyGpsForDeviceBtn" class="btn btn-outline">Tumia GPS Yangu</button>
+                </div>
+                <div id="userDeviceMsg" class="text-xs mt-1" style="color: var(--text-muted);"></div>
+            </div>
 </div>
 
     <script>
@@ -1260,6 +1281,76 @@
                 }
             });
         }
+
+
+        let __pickedCoords = null;
+
+        document.getElementById('useMyGpsForDeviceBtn')?.addEventListener('click', () => {
+            const msgEl = document.getElementById('userDeviceMsg');
+            if (!navigator.geolocation) {
+                if (msgEl) msgEl.textContent = 'GPS haipatikani kwenye kivinjari hiki.';
+                return;
+            }
+            if (msgEl) msgEl.textContent = 'Inapata coordinates za GPS yako...';
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    __pickedCoords = {
+                        latitude: pos.coords.latitude,
+                        longitude: pos.coords.longitude
+                    };
+                    window.__FG_USER_POS = {
+                        lat: pos.coords.latitude,
+                        lng: pos.coords.longitude,
+                        updatedAt: new Date().toLocaleTimeString()
+                    };
+                    if (msgEl) {
+                        msgEl.textContent = `GPS imepatikana (${__pickedCoords.latitude.toFixed(5)}, ${__pickedCoords.longitude.toFixed(5)}). Bonyeza Hifadhi & Fuatilia Kifaa.`;
+                    }
+                },
+                (err) => {
+                    if (msgEl) msgEl.textContent = `Imeshindwa kupata GPS: ${err.message || 'Ruhusa imekataliwa'}`;
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        });
+
+        document.getElementById('saveUserDeviceBtn')?.addEventListener('click', async () => {
+            const device_name = document.getElementById('userDevName')?.value.trim();
+            const device_uuid = document.getElementById('userDevUuid')?.value.trim();
+            const note = document.getElementById('userDevNote')?.value.trim();
+            const msgEl = document.getElementById('userDeviceMsg');
+
+            if (!device_name) {
+                if (msgEl) msgEl.textContent = 'Tafadhali weka jina la kifaa kwanza.';
+                return;
+            }
+
+            const payload = {
+                device_name,
+                ...(device_uuid ? { device_uuid } : {}),
+                ...(note ? { note } : {}),
+                ...(__pickedCoords ? __pickedCoords : {})
+            };
+
+            try {
+                const res = await apiFetch('/api/v1/devices', {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                document.getElementById('userDevName').value = '';
+                document.getElementById('userDevUuid').value = '';
+                document.getElementById('userDevNote').value = '';
+                __pickedCoords = null;
+                if (msgEl) {
+                    msgEl.textContent = `Kifaa "${res.device?.device_name || device_name}" kimeongezwa na kipo tayari kufuatiliwa.`;
+                }
+                if (typeof loadDevices === 'function') {
+                    await loadDevices();
+                }
+            } catch (err) {
+                if (msgEl) msgEl.textContent = err.message || 'Imeshindwa kusajili kifaa.';
+            }
+        });
 
 </script>
 </body>
