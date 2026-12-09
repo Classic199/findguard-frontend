@@ -1345,5 +1345,78 @@ document.getElementById('submitRegisterBtn')?\.addEventListener('click', async (
 </script>
 
 
+
+<script>
+window.addEventListener('DOMContentLoaded', function () {
+  const quickBtn = document.getElementById('quickUserBtn');
+  const regBox = document.getElementById('registerBox');
+  const submitBtn = document.getElementById('submitRegisterBtn');
+
+  function openRegBox() {
+    if (regBox) {
+      regBox.classList.remove('hidden');
+      regBox.style.setProperty('display', 'block', 'important');
+    }
+    const em = document.getElementById('regEmail');
+    if (em) em.focus();
+  }
+
+  if (quickBtn) {
+    quickBtn.onclick = function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      openRegBox();
+    };
+  }
+
+  if (submitBtn) {
+    submitBtn.onclick = async function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      openRegBox();
+
+      const email = (document.getElementById('regEmail')?.value || document.getElementById('email')?.value || '').trim();
+      const password = (document.getElementById('regPassword')?.value || document.getElementById('password')?.value || '').trim();
+      const note = (document.getElementById('regNote')?.value || '').trim();
+      const statusEl = document.getElementById('registerStatus');
+
+      if (!email || !password) {
+        if (statusEl) statusEl.textContent = 'Weka email na password kwanza.';
+        return;
+      }
+
+      if (statusEl) statusEl.textContent = 'Inatuma ombi la akaunti (PENDING)...';
+
+      try {
+        const apiBase = (typeof API_BASE !== 'undefined' && API_BASE)
+          ? API_BASE
+          : 'https://findguard-api-production-5ecb6ccf.up.railway.app';
+
+        const res = await fetch(apiBase + '/api/v1/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email, password: password, note: note })
+        });
+
+        const data = await res.json().catch(function () { return {}; });
+        if (!res.ok) {
+          if (statusEl) statusEl.textContent = data.error || 'Imeshindwa kusajili akaunti.';
+          return;
+        }
+
+        if (statusEl) {
+          statusEl.textContent = data.message || 'Akaunti imesajiliwa na ipo PENDING. Subiri Admin aikubali.';
+        }
+        if (document.getElementById('regEmail')) document.getElementById('regEmail').value = '';
+        if (document.getElementById('regPassword')) document.getElementById('regPassword').value = '';
+        if (document.getElementById('regNote')) document.getElementById('regNote').value = '';
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Hitilafu ya mtandao wakati wa kutuma ombi.';
+      }
+    };
+  }
+});
+</script>
+
 </body>
 </html>
