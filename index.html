@@ -1,407 +1,630 @@
 <!DOCTYPE html>
 <html lang="sw">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FindGuard</title>
-  <style>
-    :root {
-      --bg: #0b1120;
-      --card: #111827;
-      --card-2: #172033;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --border: #243044;
-      --accent: #2563eb;
-      --danger: #dc2626;
-      --ok-bg: rgba(34, 197, 94, 0.15);
-      --ok-text: #86efac;
-      --err-bg: rgba(239, 68, 68, 0.15);
-      --err-text: #fca5a5;
-      --warn-bg: rgba(59, 130, 246, 0.15);
-      --warn-text: #93c5fd;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-    }
-    .login-wrap {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .login-card {
-      width: 100%;
-      max-width: 400px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 22px;
-    }
-    .dash-wrap {
-      display: none;
-      max-width: 980px;
-      margin: 0 auto;
-      padding: 18px 16px 40px;
-    }
-    .top-bar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-    h1 { margin: 0; font-size: 20px; }
-    h2 { margin: 0 0 12px; font-size: 15px; }
-    .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
-    .badge {
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .ok { background: var(--ok-bg); color: var(--ok-text); }
-    .err { background: var(--err-bg); color: var(--err-text); }
-    .wait { background: var(--warn-bg); color: var(--warn-text); }
-    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-    input {
-      width: 100%;
-      padding: 11px 12px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: #0b1222;
-      color: var(--text);
-      font-size: 15px;
-      margin-bottom: 12px;
-    }
-    .btn {
-      border: 0;
-      border-radius: 9px;
-      padding: 9px 13px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      color: #fff;
-      background: var(--accent);
-    }
-    .btn-full { width: 100%; padding: 11px 14px; font-size: 15px; }
-    .btn-ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
-    .btn-danger { background: var(--danger); color: #fff; }
-    .row-btns { display: flex; flex-wrap: wrap; gap: 8px; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-    }
-    .kv {
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: var(--card-2);
-      font-size: 13px;
-      margin-bottom: 8px;
-    }
-    .kv span:first-child { color: var(--muted); }
-    .kv span:last-child { font-weight: 600; text-align: right; word-break: break-word; }
-    .activity-list { display: grid; gap: 8px; }
-    .item-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 9px;
-      background: var(--card-2);
-      font-size: 13px;
-    }
-    #loginMsg { margin-top: 10px; font-size: 13px; min-height: 20px; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+<title>KHALIDSEC GUARD</title>
+<meta name="theme-color" content="#0a0f1e" />
+
+<!-- Ramani: Leaflet (CDN pekee, hakuna athari kwa Railway) -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+<style>
+/* ============================================================
+   KHALIDSEC GUARD — Glassmorphism UI
+   ============================================================ */
+:root{
+  --bg-0:#070b16;
+  --bg-1:#0d1426;
+  --glass:rgba(255,255,255,.06);
+  --glass-2:rgba(255,255,255,.10);
+  --stroke:rgba(255,255,255,.14);
+  --stroke-2:rgba(255,255,255,.22);
+  --text:#eef3ff;
+  --muted:#9aa7c7;
+  --cyan:#22d3ee;
+  --violet:#8b5cf6;
+  --red:#f87171;
+  --green:#34d399;
+  --radius:20px;
+  --blur:blur(18px);
+  --shadow:0 18px 50px rgba(0,0,0,.45);
+  --font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;font-family:var(--font);color:var(--text);
+  background:
+    radial-gradient(1200px 700px at 12% -10%, rgba(34,211,238,.18), transparent 60%),
+    radial-gradient(1000px 700px at 100% 0%, rgba(139,92,246,.20), transparent 55%),
+    radial-gradient(900px 900px at 50% 120%, rgba(34,211,238,.08), transparent 60%),
+    linear-gradient(160deg,var(--bg-0),var(--bg-1));
+  background-attachment:fixed;
+  min-height:100dvh;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ---------- Brand / Logo kubwa ---------- */
+.brand{
+  text-align:center;padding:22px 16px 6px;
+}
+.brand h1{
+  margin:0;font-weight:900;letter-spacing:.14em;text-transform:uppercase;
+  font-size:clamp(1.6rem,5.2vw,3.2rem);line-height:1.05;
+  background:linear-gradient(90deg,#67e8f9,#a78bfa 45%,#67e8f9 90%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 22px rgba(103,232,249,.35));
+}
+.brand p{margin:6px 0 0;color:var(--muted);font-size:.85rem;letter-spacing:.08em}
+
+/* ---------- Glass card ---------- */
+.glass{
+  background:var(--glass);
+  border:1px solid var(--stroke);
+  border-radius:var(--radius);
+  backdrop-filter:var(--blur);
+  -webkit-backdrop-filter:var(--blur);
+  box-shadow:var(--shadow);
+}
+.glass-inner{
+  background:var(--glass-2);
+  border:1px solid var(--stroke-2);
+  border-radius:16px;
+}
+
+/* ---------- Layout ---------- */
+.app-shell{
+  max-width:1240px;margin:0 auto;padding:12px 16px 40px;
+}
+#loginView{
+  min-height:calc(100dvh - 40px);
+  display:grid;place-items:center;padding:10px;
+}
+.login-card{
+  width:100%;max-width:420px;padding:28px 24px;position:relative;overflow:hidden;
+}
+.login-card::before{
+  content:"";position:absolute;inset:-2px;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(135deg,rgba(34,211,238,.35),transparent 40%,rgba(139,92,246,.35));
+  -webkit-mask:linear-gradient(#000,#000) content-box,linear-gradient(#000,#000);
+  -webkit-mask-composite:xor;mask-composite:exclude;padding:1px;opacity:.7;
+}
+.login-card h2{margin:0 0 4px;font-size:1.25rem}
+.login-card .sub{color:var(--muted);font-size:.88rem;margin:0 0 20px}
+
+.field{margin-bottom:14px}
+.field label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:6px;letter-spacing:.04em}
+.field input{
+  width:100%;padding:13px 14px;border-radius:12px;color:var(--text);
+  background:rgba(255,255,255,.05);border:1px solid var(--stroke);
+  outline:none;font-size:.95rem;transition:.2s;
+}
+.field input:focus{
+  border-color:rgba(34,211,238,.6);
+  box-shadow:0 0 0 3px rgba(34,211,238,.15);
+  background:rgba(255,255,255,.08);
+}
+
+.btn{
+  width:100%;padding:13px 16px;border-radius:12px;border:1px solid var(--stroke-2);
+  background:linear-gradient(135deg,rgba(34,211,238,.25),rgba(139,92,246,.25));
+  color:var(--text);font-weight:700;font-size:.95rem;letter-spacing:.04em;
+  cursor:pointer;transition:.2s;
+}
+.btn:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(34,211,238,.25)}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.btn-danger{background:linear-gradient(135deg,rgba(248,113,113,.30),rgba(190,24,93,.30));border-color:rgba(248,113,113,.5)}
+.btn-ghost{background:rgba(255,255,255,.04)}
+
+.alert{
+  display:none;padding:10px 12px;border-radius:10px;font-size:.85rem;margin-bottom:12px;
+  background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.4);color:#fecaca;
+}
+.alert.ok{background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.4);color:#a7f3d0}
+
+/* ---------- Dashboard ---------- */
+#dashboardView{display:none}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 18px;margin-bottom:16px;flex-wrap:wrap;
+}
+.topbar .who{display:flex;align-items:center;gap:10px;font-size:.9rem}
+.badge{
+  font-size:.72rem;padding:4px 10px;border-radius:999px;font-weight:800;letter-spacing:.06em;
+}
+.badge.admin{background:rgba(139,92,246,.22);border:1px solid rgba(139,92,246,.55);color:#ddd6fe}
+.badge.user{background:rgba(34,211,238,.18);border:1px solid rgba(34,211,238,.5);color:#a5f3fc}
+
+.grid{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:920px){
+  .grid{grid-template-columns:380px 1fr}
+}
+
+.panel{padding:18px}
+.panel h3{margin:0 0 12px;font-size:1rem;letter-spacing:.03em}
+.panel .hint{color:var(--muted);font-size:.82rem;margin:0 0 14px}
+
+#map{width:100%;height:420px;border-radius:16px;overflow:hidden;border:1px solid var(--stroke)}
+@media(min-width:920px){#map{height:560px}}
+
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.stat{padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--stroke)}
+.stat .k{font-size:.72rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.stat .v{font-size:1.15rem;font-weight:800;margin-top:4px}
+.stat .v.cyan{color:var(--cyan)}
+.stat .v.violet{color:var(--violet)}
+
+/* Admin tables */
+.table-wrap{overflow-x:auto;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap}
+th{color:var(--muted);font-weight:700;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+tr:hover td{background:rgba(255,255,255,.03)}
+
+.admin-only{display:none}
+body[data-role="ADMIN"] .admin-only{display:block}
+
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row .btn{width:auto;flex:1;min-width:140px}
+
+.small{font-size:.78rem;color:var(--muted)}
+.hidden{display:none !important}
+</style>
 </head>
 <body>
-  <div id="loginView" class="login-wrap">
-    <div class="login-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
-        <div>
-          <h1>FindGuard</h1>
-          <div class="sub">Ingia kwa akaunti ya Admin</div>
-        </div>
-        <span id="loginBadge" class="badge wait">CHECKING...</span>
+
+<!-- ============================================================
+     VIEW 1: LOGIN (glassmorphism)
+     ============================================================ -->
+<div class="brand">
+  <h1>KHALIDSEC GUARD</h1>
+  <p>Device Tracking &amp; Security Console</p>
+</div>
+
+<section id="loginView" class="app-shell">
+  <div class="login-card glass">
+    <h2>Ingia kwenye Akaunti</h2>
+    <p class="sub">Weka taarifa zako za kuingia kwa usalama.</p>
+
+    <div id="loginAlert" class="alert"></div>
+
+    <form id="loginForm" autocomplete="on" novalidate>
+      <div class="field">
+        <label for="username">Email au Jina la mtumiaji</label>
+        <input id="username" name="username" type="text" required autocomplete="username" placeholder="admin@findguard.local" />
       </div>
+      <div class="field">
+        <label for="password">Nenosiri</label>
+        <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="••••••••" />
+      </div>
+      <button class="btn" id="loginBtn" type="submit">Ingia</button>
+    </form>
+    <p class="small" style="margin-top:14px;text-align:center">© KHALIDSEC GUARD — secured session</p>
+  </div>
+</section>
 
-      <form id="loginForm" novalidate>
-        <label for="email">Email ya Admin</label>
-        <input id="email" name="email" type="email" autocomplete="username" placeholder="admin@findguard.local" required />
+<!-- ============================================================
+     VIEW 2: DASHBOARD
+     ============================================================ -->
+<section id="dashboardView" class="app-shell">
 
-        <label for="password">Password ya Admin</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Weka password yako" required />
-
-        <button id="loginBtn" class="btn btn-full" type="submit">Ingia</button>
-        <div id="loginMsg"></div>
-      </form>
+  <div class="topbar glass">
+    <div class="who">
+      <span id="whoName">—</span>
+      <span id="roleBadge" class="badge user">USER</span>
+    </div>
+    <div class="row" style="flex:0 0 auto">
+      <button class="btn btn-ghost" id="logoutBtn" style="width:auto;min-width:120px">Toka</button>
     </div>
   </div>
 
-  <div id="dashView" class="dash-wrap">
-    <div class="top-bar">
-      <div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <h1>FindGuard Dashboard</h1>
-          <span id="dashBadge" class="badge ok">API ONLINE</span>
+  <div class="grid">
+
+    <!-- LEFT: search + stats -->
+    <div class="panel glass">
+      <h3>Tafuta Kifaa</h3>
+      <p class="hint">Weka kitambulisho cha kifaa (device ID) au chagua kifaa chako.</p>
+
+      <div class="field">
+        <label for="deviceId">Device ID</label>
+        <input id="deviceId" type="text" placeholder="mf. DEV-12345" />
+      </div>
+      <button class="btn" id="searchBtn">Tafuta &amp; Onyesha Njia</button>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="k">Umbali</div>
+          <div class="v cyan" id="statDistance">—</div>
         </div>
-        <div id="userSummary" class="sub">Akaunti ya Admin</div>
+        <div class="stat">
+          <div class="k">Mwelekeo</div>
+          <div class="v violet" id="statBearing">—</div>
+        </div>
       </div>
-      <div class="row-btns">
-        <button id="locBtn" class="btn btn-ghost" type="button">Sasisha Location</button>
-        <button id="clearSessionBtn" class="btn btn-danger" type="button">Futa Session</button>
-        <button id="logoutBtn" class="btn btn-ghost" type="button">Logout</button>
+
+      <p class="small" id="searchMsg" style="margin-top:12px"></p>
+
+      <!-- ADMIN ONLY: watumiaji wote -->
+      <div class="admin-only" style="margin-top:18px">
+        <h3>Watumiaji Wote</h3>
+        <div class="table-wrap">
+          <table id="usersTable">
+            <thead><tr><th>ID</th><th>Username</th><th>Role</th><th>Mwisho Kuonekana</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ADMIN ONLY: login events -->
+      <div class="admin-only" style="margin-top:18px">
+        <h3>Matukio ya Kuingia</h3>
+        <div class="table-wrap">
+          <table id="eventsTable">
+            <thead><tr><th>Muda</th><th>Username</th><th>IP</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ADMIN ONLY: commands + delete -->
+      <div class="admin-only" style="margin-top:18px">
+        <h3>Amri &amp; Usimamizi</h3>
+        <div class="field">
+          <label for="commandTarget">Lengo (Device ID)</label>
+          <input id="commandTarget" type="text" placeholder="DEV-12345" />
+        </div>
+        <div class="field">
+          <label for="commandText">Amri</label>
+          <input id="commandText" type="text" placeholder="mf. LOCK / RING / WIPE" />
+        </div>
+        <div class="row">
+          <button class="btn" id="sendCommandBtn">Tuma Amri</button>
+          <button class="btn btn-danger" id="deleteLogsBtn">Futa Kumbukumbu</button>
+        </div>
+        <p class="small" id="adminMsg" style="margin-top:10px"></p>
       </div>
     </div>
 
-    <div class="grid">
-      <div class="card">
-        <h2>Akaunti ya Admin</h2>
-        <div class="kv"><span>Email</span><span id="infoEmail">-</span></div>
-        <div class="kv"><span>Role</span><span id="infoRole">-</span></div>
-        <div class="kv"><span>Status</span><span id="infoStatus">-</span></div>
-        <div class="kv"><span>Commands</span><span id="infoCmd">-</span></div>
-      </div>
-
-      <div class="card">
-        <h2>Location ya Anayeingia</h2>
-        <div class="kv"><span>Hali ya Location</span><span id="locState">Haijasomwa</span></div>
-        <div class="kv"><span>Coordinates</span><span id="locCoords">-</span></div>
-        <div class="kv"><span>Usahihi (Accuracy)</span><span id="locAcc">-</span></div>
-        <div class="kv"><span>Muda wa Kuingia</span><span id="loginTime">-</span></div>
-      </div>
+    <!-- RIGHT: map -->
+    <div class="panel glass">
+      <h3>Ramani ya Ufuatiliaji</h3>
+      <p class="hint">Zoom in/out, distance na mstari wa njia kuelekea kifaa.</p>
+      <div id="map"></div>
     </div>
 
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
-        <h2 style="margin:0;">Kumbukumbu za Shughuli (Zinafutika)</h2>
-        <button id="clearLogsBtn" class="btn btn-danger" type="button">Futa Zote</button>
-      </div>
-      <div id="activityList" class="activity-list"></div>
-    </div>
   </div>
+</section>
 
-  <script>
-    const API_BASE = "https://findguard-api-production-5ecb6ccf.up.railway.app";
-    const SESSION_KEY = "fg_admin_session";
-    const LOGS_KEY = "fg_admin_logs";
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
-    const loginView = document.getElementById("loginView");
-    const dashView = document.getElementById("dashView");
-    const loginBadge = document.getElementById("loginBadge");
-    const dashBadge = document.getElementById("dashBadge");
-    const loginForm = document.getElementById("loginForm");
-    const loginMsg = document.getElementById("loginMsg");
+<script>
+/* ============================================================
+   KHALIDSEC GUARD — Frontend Controller
+   ============================================================ */
+const CONFIG = {
+  API_BASE: "https://findguard-api-production-5ecb6ccf.up.railway.app",
+  LOGIN_PATH: "/api/v1/auth/login",
+  ME_PATH: "/api/v1/auth/me",
+  TOKEN_KEY: "khaledsec_token",
+  SESSION_KEY: "khaledsec_session_user",
+  DEVICES_PATH: "/api/v1/devices",
+  USERS_PATH: "/api/v1/admin/users",
+  EVENTS_PATH: "/api/v1/admin/login-events",
+  COMMANDS_PATH: "/api/v1/admin/commands",
+  DELETE_LOGS_PATH: "/api/v1/admin/logs"
+};
 
-    function setBadge(el, state, text) {
-      if (!el) return;
-      el.className = "badge " + state;
-      el.textContent = text;
-    }
+const $ = (id) => document.getElementById(id);
+const loginView = $("loginView"), dashboardView = $("dashboardView");
+const loginForm = $("loginForm"), loginBtn = $("loginBtn"), loginAlert = $("loginAlert");
+const logoutBtn = $("logoutBtn");
 
-    async function checkServer() {
-      setBadge(loginBadge, "wait", "CHECKING...");
-      setBadge(dashBadge, "wait", "CHECKING...");
-      try {
-        const res = await fetch(`${API_BASE}/`, { method: "GET" });
-        if (res.ok) {
-          setBadge(loginBadge, "ok", "API ONLINE");
-          setBadge(dashBadge, "ok", "API ONLINE");
-          return true;
-        }
-      } catch (_) {}
-      setBadge(loginBadge, "err", "API OFFLINE");
-      setBadge(dashBadge, "err", "API OFFLINE");
-      return false;
-    }
+function getToken(){
+  return localStorage.getItem(CONFIG.TOKEN_KEY) || localStorage.getItem("fg_token") || "";
+}
+function setToken(t){
+  localStorage.setItem(CONFIG.TOKEN_KEY, t);
+}
+function clearSessionStorage(){
+  localStorage.removeItem(CONFIG.TOKEN_KEY);
+  localStorage.removeItem(CONFIG.SESSION_KEY);
+  localStorage.removeItem("fg_token");
+  localStorage.removeItem("fg_auth");
+  localStorage.removeItem("fg_auth_session");
+  localStorage.removeItem("fg_admin_session");
+}
+function saveSessionUser(u){
+  if (u && typeof u === "object") {
+    localStorage.setItem(CONFIG.SESSION_KEY, JSON.stringify(u));
+  }
+}
+function loadSavedSessionUser(){
+  try {
+    const raw = localStorage.getItem(CONFIG.SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
 
-    function getLogs() {
-      try { return JSON.parse(localStorage.getItem(LOGS_KEY) || "[]"); } catch (_) { return []; }
-    }
+function authHeaders(extra){
+  const h = Object.assign({ "Content-Type": "application/json" }, extra || {});
+  const t = getToken();
+  if (t) h["Authorization"] = "Bearer " + t;
+  return h;
+}
 
-    function saveLogs(list) {
-      localStorage.setItem(LOGS_KEY, JSON.stringify(list));
-      renderLogs();
-    }
+function showAlert(el, msg, ok){
+  el.textContent = msg;
+  el.className = "alert" + (ok ? " ok" : "");
+  el.style.display = "block";
+  setTimeout(()=>{ el.style.display="none"; }, 6000);
+}
 
-    function addLog(text) {
-      const list = getLogs();
-      list.unshift({ id: Date.now().toString(), text, time: new Date().toLocaleTimeString() });
-      saveLogs(list.slice(0, 20));
-    }
+let CURRENT_USER = null;
 
-    function renderLogs() {
-      const box = document.getElementById("activityList");
-      const list = getLogs();
-      box.innerHTML = "";
-      if (!list.length) {
-        box.innerHTML = '<div class="sub">Hakuna kumbukumbu zilizobaki.</div>';
-        return;
+function normalizeUser(raw, fallbackIdentifier){
+  const u = (raw && typeof raw === "object" && raw.user && typeof raw.user === "object")
+    ? raw.user
+    : (raw && typeof raw === "object" ? raw : {});
+  const idVal = fallbackIdentifier || u.email || u.username || u.name || "Mtumiaji";
+  return Object.assign({}, u, {
+    username: u.username || u.email || idVal,
+    email: u.email || (String(idVal).includes("@") ? idVal : ""),
+    role: String(u.role || raw?.role || "USER").toUpperCase()
+  });
+}
+
+loginForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  loginBtn.disabled = true;
+  loginBtn.textContent = "Inaingia…";
+  const identifier = $("username").value.trim();
+  try {
+    const res = await fetch(CONFIG.API_BASE + CONFIG.LOGIN_PATH, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: identifier,
+        username: identifier,
+        password: $("password").value
+      })
+    });
+    const data = await res.json().catch(()=>({}));
+    if (!res.ok) throw new Error(data.detail || data.message || "Imeshindikana kuingia");
+
+    const token = data.access_token || data.token || data.accessToken;
+    if (!token) throw new Error("Token haijarudishwa na server");
+
+    setToken(token);
+    CURRENT_USER = normalizeUser(data, identifier);
+    saveSessionUser(CURRENT_USER);
+
+    await loadMe(identifier);
+    await enterDashboard();
+  } catch (err) {
+    showAlert(loginAlert, err.message || "Hitilafu ya mtandao", false);
+  } finally {
+    loginBtn.disabled = false;
+    loginBtn.textContent = "Ingia";
+  }
+});
+
+async function loadMe(fallbackIdentifier){
+  const cached = CURRENT_USER || loadSavedSessionUser();
+  try {
+    const res = await fetch(CONFIG.API_BASE + CONFIG.ME_PATH, { headers: authHeaders() });
+    if (res.status === 401) throw new Error("Session imeisha");
+    if (!res.ok) {
+      if (cached) {
+        CURRENT_USER = normalizeUser(cached, fallbackIdentifier);
+        return CURRENT_USER;
       }
-      list.forEach((item) => {
-        const row = document.createElement("div");
-        row.className = "item-row";
-        const span = document.createElement("span");
-        span.textContent = `${item.time} — ${item.text}`;
-        const del = document.createElement("button");
-        del.className = "btn btn-danger";
-        del.type = "button";
-        del.textContent = "Futa";
-        del.addEventListener("click", () => {
-          saveLogs(getLogs().filter((x) => x.id !== item.id));
-        });
-        row.appendChild(span);
-        row.appendChild(del);
-        box.appendChild(row);
+      throw new Error("Imeshindwa kupata taarifa za session");
+    }
+    const meData = await res.json().catch(()=>({}));
+    CURRENT_USER = normalizeUser(meData, fallbackIdentifier || cached?.username);
+    saveSessionUser(CURRENT_USER);
+    return CURRENT_USER;
+  } catch (err) {
+    if (err.message === "Session imeisha") throw err;
+    if (cached) {
+      CURRENT_USER = normalizeUser(cached, fallbackIdentifier);
+      return CURRENT_USER;
+    }
+    throw err;
+  }
+}
+
+async function enterDashboard(){
+  const role = String(CURRENT_USER?.role || "USER").toUpperCase();
+  document.body.setAttribute("data-role", role);
+  $("whoName").textContent = CURRENT_USER?.username || CURRENT_USER?.email || CURRENT_USER?.name || "Mtumiaji";
+  const badge = $("roleBadge");
+  badge.textContent = role;
+  badge.className = "badge " + (role === "ADMIN" ? "admin" : "user");
+
+  loginView.style.display = "none";
+  dashboardView.style.display = "block";
+
+  initMap();
+  if (role === "ADMIN") loadAdminData();
+}
+
+logoutBtn.addEventListener("click", () => {
+  clearSessionStorage();
+  CURRENT_USER = null;
+  document.body.removeAttribute("data-role");
+  dashboardView.style.display = "none";
+  loginView.style.display = "grid";
+});
+
+let map, userMarker, deviceMarker, routeLine;
+
+function initMap(){
+  if (map) { setTimeout(()=>map.invalidateSize(), 200); return; }
+  map = L.map("map", { zoomControl: true, scrollWheelZoom: true }).setView([-6.7924, 39.2083], 12);
+
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "&copy; OpenStreetMap"
+  }).addTo(map);
+
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => placeUser(pos.coords.latitude, pos.coords.longitude),
+      () => placeUser(-6.7924, 39.2083)
+    );
+  } else {
+    placeUser(-6.7924, 39.2083);
+  }
+}
+
+function placeUser(lat, lng){
+  if (userMarker) map.removeLayer(userMarker);
+  userMarker = L.circleMarker([lat, lng], {
+    radius: 9, color: "#22d3ee", fillColor: "#22d3ee", fillOpacity: 0.8, weight: 2
+  }).addTo(map).bindPopup("Upo hapa");
+  map.setView([lat, lng], 13);
+}
+
+function haversine(a, b){
+  const R = 6371;
+  const dLat = (b[0]-a[0]) * Math.PI/180;
+  const dLng = (b[1]-a[1]) * Math.PI/180;
+  const s = Math.sin(dLat/2)**2 +
+            Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLng/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+function bearing(a, b){
+  const toRad = d => d*Math.PI/180, toDeg = r => r*180/Math.PI;
+  const y = Math.sin(toRad(b[1]-a[1])) * Math.cos(toRad(b[0]));
+  const x = Math.cos(toRad(a[0]))*Math.sin(toRad(b[0])) -
+            Math.sin(toRad(a[0]))*Math.cos(toRad(b[0]))*Math.cos(toRad(b[1]-a[1]));
+  return (toDeg(Math.atan2(y,x)) + 360) % 360;
+}
+
+$("searchBtn").addEventListener("click", async () => {
+  const id = $("deviceId").value.trim();
+  const msg = $("searchMsg");
+  if (!id) { msg.textContent = "Weka Device ID kwanza."; return; }
+  msg.textContent = "Inatafuta…";
+
+  try {
+    const res = await fetch(`${CONFIG.API_BASE}${CONFIG.DEVICES_PATH}/${encodeURIComponent(id)}`, {
+      headers: authHeaders()
+    });
+    if (!res.ok) throw new Error("Kifaa hakijapatikana");
+    const dev = await res.json();
+    const dLat = Number(dev.latitude ?? dev.lat);
+    const dLng = Number(dev.longitude ?? dev.lng);
+    if (!isFinite(dLat) || !isFinite(dLng)) throw new Error("Kifaa hakina eneo");
+
+    drawDeviceRoute([dLat, dLng], id);
+    msg.textContent = "Kifaa kimepatikana.";
+  } catch (err) {
+    msg.textContent = err.message;
+  }
+});
+
+function drawDeviceRoute(deviceLatLng, deviceId){
+  if (deviceMarker) map.removeLayer(deviceMarker);
+  if (routeLine) map.removeLayer(routeLine);
+
+  const uLatLng = userMarker ? userMarker.getLatLng() : L.latLng(-6.7924, 39.2083);
+  const a = [uLatLng.lat, uLatLng.lng];
+
+  deviceMarker = L.circleMarker(deviceLatLng, {
+    radius: 10, color: "#f87171", fillColor: "#f87171", fillOpacity: 0.85, weight: 2
+  }).addTo(map).bindPopup("Kifaa: " + deviceId);
+
+  routeLine = L.polyline([a, deviceLatLng], {
+    color: "#8b5cf6", weight: 4, opacity: 0.9, dashArray: "10 8"
+  }).addTo(map);
+
+  const dist = haversine(a, deviceLatLng);
+  const brg  = bearing(a, deviceLatLng);
+  $("statDistance").textContent = dist.toFixed(2) + " km";
+  $("statBearing").textContent  = brg.toFixed(0) + "°";
+
+  map.fitBounds(L.latLngBounds([a, deviceLatLng]).pad(0.25));
+}
+
+async function loadAdminData(){
+  if (String(CURRENT_USER?.role).toUpperCase() !== "ADMIN") return;
+
+  try {
+    const r = await fetch(CONFIG.API_BASE + CONFIG.USERS_PATH, { headers: authHeaders() });
+    if (r.ok) {
+      const users = await r.json();
+      const tbody = $("usersTable").querySelector("tbody");
+      tbody.innerHTML = "";
+      (Array.isArray(users) ? users : users.items || []).forEach(u => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${u.id ?? ""}</td><td>${u.username ?? u.email ?? ""}</td>
+                        <td>${u.role ?? ""}</td><td>${u.last_seen ?? u.lastSeen ?? ""}</td>`;
+        tbody.appendChild(tr);
       });
     }
+  } catch {}
 
-    function detectLocation() {
-      const stateEl = document.getElementById("locState");
-      const coordsEl = document.getElementById("locCoords");
-      const accEl = document.getElementById("locAcc");
-      if (!navigator.geolocation) {
-        stateEl.textContent = "Kifaa hakisapoti GPS";
-        return;
-      }
-      stateEl.textContent = "Inasoma location...";
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = pos.coords.latitude.toFixed(5);
-          const lon = pos.coords.longitude.toFixed(5);
-          stateEl.textContent = "Imepatikana";
-          coordsEl.textContent = `${lat}, ${lon}`;
-          accEl.textContent = `±${Math.round(pos.coords.accuracy)}m`;
-          addLog(`Location imesomwa: ${lat}, ${lon}`);
-        },
-        () => {
-          stateEl.textContent = "Ruhusa haijatolewa";
-          coordsEl.textContent = "-";
-          accEl.textContent = "-";
-        },
-        { enableHighAccuracy: true, timeout: 10000 }
-      );
+  try {
+    const r = await fetch(CONFIG.API_BASE + CONFIG.EVENTS_PATH, { headers: authHeaders() });
+    if (r.ok) {
+      const evs = await r.json();
+      const tbody = $("eventsTable").querySelector("tbody");
+      tbody.innerHTML = "";
+      (Array.isArray(evs) ? evs : evs.items || []).forEach(ev => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${ev.timestamp ?? ev.created_at ?? ""}</td>
+                        <td>${ev.username ?? ev.user ?? ev.email ?? ""}</td>
+                        <td>${ev.ip ?? ev.ip_address ?? ""}</td>`;
+        tbody.appendChild(tr);
+      });
     }
+  } catch {}
+}
 
-    function openDashboard(session) {
-      const user = session.user || {};
-      const email = user.email || session.email || "admin@findguard.local";
-      const role = user.role || session.role || "ADMIN";
-      const status = user.account_status || session.account_status || "ACTIVE";
-      const canCmd = user.can_issue_commands ?? session.can_issue_commands ?? false;
-
-      loginView.style.display = "none";
-      dashView.style.display = "block";
-
-      document.getElementById("userSummary").textContent = `Akaunti: ${email}`;
-      document.getElementById("infoEmail").textContent = email;
-      document.getElementById("infoRole").textContent = role;
-      document.getElementById("infoStatus").textContent = status;
-      document.getElementById("infoCmd").textContent = canCmd ? "Ndiyo" : "Hapana";
-      document.getElementById("loginTime").textContent = session.loggedInAt
-        ? new Date(session.loggedInAt).toLocaleString()
-        : new Date().toLocaleString();
-
-      renderLogs();
-      checkServer();
-      detectLocation();
-    }
-
-    function openLogin() {
-      dashView.style.display = "none";
-      loginView.style.display = "flex";
-      checkServer();
-    }
-
-    document.getElementById("locBtn").addEventListener("click", detectLocation);
-    document.getElementById("clearLogsBtn").addEventListener("click", () => {
-      if (confirm("Una uhakika unataka kufuta kumbukumbu zote?")) saveLogs([]);
+$("sendCommandBtn")?.addEventListener("click", async () => {
+  if (String(CURRENT_USER?.role).toUpperCase() !== "ADMIN") return;
+  const target = $("commandTarget").value.trim();
+  const cmd = $("commandText").value.trim();
+  const msg = $("adminMsg");
+  if (!target || !cmd) { msg.textContent = "Weka lengo na amri."; return; }
+  try {
+    const r = await fetch(CONFIG.API_BASE + CONFIG.COMMANDS_PATH, {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ device_id: target, command: cmd })
     });
-    document.getElementById("clearSessionBtn").addEventListener("click", () => {
-      if (confirm("Futa session na kumbukumbu zote zilizohifadhiwa?")) {
-        localStorage.removeItem(SESSION_KEY);
-        localStorage.removeItem(LOGS_KEY);
-        openLogin();
-      }
+    msg.textContent = r.ok ? "Amri imetumwa." : "Imeshindikana kutuma amri.";
+  } catch { msg.textContent = "Hitilafu ya mtandao."; }
+});
+
+$("deleteLogsBtn")?.addEventListener("click", async () => {
+  if (String(CURRENT_USER?.role).toUpperCase() !== "ADMIN") return;
+  if (!confirm("Una uhakika unataka kufuta kumbukumbu za mfumo?")) return;
+  const msg = $("adminMsg");
+  try {
+    const r = await fetch(CONFIG.API_BASE + CONFIG.DELETE_LOGS_PATH, {
+      method: "DELETE",
+      headers: authHeaders()
     });
-    document.getElementById("logoutBtn").addEventListener("click", () => {
-      localStorage.removeItem(SESSION_KEY);
-      openLogin();
-    });
+    msg.textContent = r.ok ? "Kumbukumbu zimefutwa." : "Imeshindikana kufuta.";
+  } catch { msg.textContent = "Hitilafu ya mtandao."; }
+});
 
-    loginForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value;
-
-      if (!email || !password) {
-        loginMsg.style.color = "var(--err-text)";
-        loginMsg.textContent = "Weka email na password kwanza.";
-        return;
-      }
-
-      loginMsg.style.color = "var(--warn-text)";
-      loginMsg.textContent = "Inathibitisha akaunti...";
-
-      try {
-        const res = await fetch(`${API_BASE}/api/v1/auth/login`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          loginMsg.style.color = "var(--err-text)";
-          loginMsg.textContent = data.message || data.error || "Email au password si sahihi.";
-          return;
-        }
-        const session = { email, loggedInAt: new Date().toISOString(), ...data };
-        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-        addLog(`Akaunti imeingia: ${email}`);
-        openDashboard(session);
-      } catch (err) {
-        loginMsg.style.color = "var(--err-text)";
-        loginMsg.textContent = `Hitilafu ya mtandao: ${err.message}`;
-      }
-    });
-
-    const saved = localStorage.getItem(SESSION_KEY);
-    if (saved) {
-      try {
-        openDashboard(JSON.parse(saved));
-      } catch (_) {
-        localStorage.removeItem(SESSION_KEY);
-        openLogin();
-      }
-    } else {
-      openLogin();
-    }
-  </script>
+(async function boot(){
+  if (!getToken()) return;
+  try {
+    await loadMe();
+    await enterDashboard();
+  } catch {
+    clearSessionStorage();
+  }
+})();
+</script>
 </body>
 </html>
