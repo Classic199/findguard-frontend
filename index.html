@@ -1172,6 +1172,95 @@
             }
         }, 1200);
 
+
+        window.__FG_USER_POS = window.__FG_USER_POS || null;
+
+        function computeDistanceMeters(lat1, lng1, lat2, lng2) {
+            if (window.L && typeof L.latLng === 'function') {
+                return Math.round(L.latLng(lat1, lng1).distanceTo([lat2, lng2]));
+            }
+            const R = 6371000;
+            const toRad = (d) => (d * Math.PI) / 180;
+            const dLat = toRad(lat2 - lat1);
+            const dLng = toRad(lng2 - lng1);
+            const a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLng / 2) * Math.sin(dLng / 2);
+            return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+        }
+
+        function formatDistanceText(meters) {
+            if (typeof meters !== 'number' || Number.isNaN(meters)) return 'Inasubiri GPS yako...';
+            if (meters < 1000) return `Mita ${meters} m`;
+            return `${(meters / 1000).toFixed(2)} km (Mita ${meters.toLocaleString()} m)`;
+        }
+
+        function updateDeviceDistanceBox(deviceId, devLat, devLng) {
+            const box = document.getElementById(`loc-${deviceId}`);
+            if (!box || typeof devLat !== 'number' || typeof devLng !== 'number') return;
+
+            let distEl = document.getElementById(`dist-${deviceId}`);
+            if (!distEl) {
+                distEl = document.createElement('div');
+                distEl.id = `dist-${deviceId}`;
+                distEl.className = 'text-xs';
+                distEl.style.cssText = 'margin-top: 6px; font-weight: 600; color: #38bdf8;';
+                box.appendChild(distEl);
+            }
+
+            if (!window.__FG_USER_POS) {
+                distEl.textContent = 'Umbali: Inapata GPS yako ili kukokotoa mita...';
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        (pos) => {
+                            window.__FG_USER_POS = {
+                                lat: pos.coords.latitude,
+                                lng: pos.coords.longitude
+                            };
+                            refreshAllDistances();
+                        },
+                        () => {
+                            distEl.textContent = 'Umbali: Washa Location/GPS ya simu yako kuona mita.';
+                        },
+                        { enableHighAccuracy: true, timeout: 8000 }
+                    );
+                }
+                return;
+            }
+
+            const meters = computeDistanceMeters(
+                window.__FG_USER_POS.lat,
+                window.__FG_USER_POS.lng,
+                devLat,
+                devLng
+            );
+            distEl.textContent = `Umbali wako hadi kifaa: ${formatDistanceText(meters)}`;
+
+            const map = window.__FG_MAPS && window.__FG_MAPS[deviceId];
+            if (map && window.L) {
+                const uLat = window.__FG_USER_POS.lat;
+                const uLng = window.__FG_USER_POS.lng;
+                L.circleMarker([uLat, uLng], { radius: 6, color: '#22c55e', fillOpacity: 0.9 })
+                    .addTo(map)
+                    .bindPopup('Eneo lako la sasa');
+                L.polyline([[uLat, uLng], [devLat, devLng]], { color: '#38bdf8', weight: 3, dashArray: '6,6' })
+                    .addTo(map);
+                map.fitBounds([[uLat, uLng], [devLat, devLng]], { padding: [25, 25] });
+            }
+        }
+
+        function refreshAllDistances() {
+            const list = window.__FG_DEVICES || [];
+            list.forEach((d) => {
+                const devId = d.id ?? d.device_id;
+                const loc = d.location || {};
+                if (devId != null && typeof loc.latitude === 'number' && typeof loc.longitude === 'number') {
+                    updateDeviceDistanceBox(devId, loc.latitude, loc.longitude);
+                }
+            });
+        }
+
 </script>
 </body>
 </html>
