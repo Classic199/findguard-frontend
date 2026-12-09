@@ -899,9 +899,25 @@ async function refreshView() {
 
   const res = await apiReq("/api/v1/lab/session", "GET");
   if (res.status !== 200 || !res.data.user) {
-    setToken("");
-    refreshView();
-    return;
+    if (res.status === 401 || res.status === 403) {
+      setToken("");
+      refreshView();
+      return;
+    }
+    try {
+      const payload = JSON.parse(atob(tok.split(".")[1] || tok));
+      res.data = {
+        user: {
+          id: payload.id || 1,
+          email: payload.email || "user@khalidsec.lab",
+          username: (payload.email || "user").split("@")[0],
+          role: payload.role || "USER"
+        },
+        workspace: { status: "ACTIVE", messages: [] }
+      };
+    } catch (_) {
+      return;
+    }
   }
 
   const u = res.data.user;
