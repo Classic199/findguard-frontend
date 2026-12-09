@@ -4,223 +4,413 @@ const crypto = require("crypto");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const ADMIN_SECRET = process.env.ADMIN_SECRET || process.env.LAB_SEED_KEY || "WEKA_SEED_YAKO_HAPA";
-const ALLOWED_ORIGIN = "https://findguard-api-production-5ecb6ccf.up.railway.app";
 
+const ADMIN_SECRET = process.env.ADMIN_SECRET || "KSL_Seed_9842_Admin";
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "khalid.admin@khalidsec.lab").trim().toLowerCase();
+const ADMIN_PLAIN = process.env.ADMIN_PASSWORD || "Kh@lidSec#2026!Lab";
+
+app.disable("x-powered-by");
 app.set("trust proxy", true);
-app.use(cors({ origin: (origin, cb) => cb(null, true), credentials: true }));
-app.use(express.json());
 
-const students = new Map();
-const ipLogs = [];
+app.use((_, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  next();
+});
+
+app.use(cors({ origin: (origin, cb) => cb(null, true), credentials: true }));
+app.use(express.json({ limit: "64kb" }));
+
+const accountsByEmail = new Map();
+const sessionsByToken = new Map();
+const loginAttempts = new Map();
+const telemetryLogs = [];
 const findings = [];
 
-function clientIp(req) {
+function getIp(req) {
   const xf = req.headers["x-forwarded-for"];
   if (typeof xf === "string" && xf.trim()) return xf.split(",")[0].trim();
   return (req.ip || "").replace(/^::ffff:/, "") || "unknown";
 }
 
-function recordLog(req, student, action, detail) {
-  ipLogs.unshift({
+function hashSecret(secret, salt) {
+  const s = salt || crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(String(secret), s, 64).toString("hex");
+  return `${s}:${derived}`;
+}
+
+function verifySecret(secret, stored) {
+  const parts = String(stored || "").split(":");
+  if (parts.length !== 2) return false;
+  const [salt, expectedHex] = parts;
+  const actualBuf = crypto.scryptSync(String(secret), salt, 64);
+  const expectedBuf = Buffer.from(expectedHex, "hex");
+  if (actualBuf.length !== expectedBuf.length) return false;
+  return crypto.timingSafeEqual(actualBuf, expectedBuf);
+}
+
+function pushLog(req, user, platform, action, detail, statusCode) {
+  telemetryLogs.unshift({
     id: crypto.randomBytes(5).toString("hex"),
     ts: new Date().toISOString(),
-    ip: clientIp(req),
-    studentId: student ? student.id : "GUEST",
-    username: student ? student.username : "guest",
-    method: req.method,
-    path: req.originalUrl,
+    ip: getIp(req),
+    userId: user ? user.id : "GUEST",
+    username: user ? user.username : "guest",
+    role: user ? user.role : "GUEST",
+    platform: platform || "AUTH",
     action,
-    detail
+    detail,
+    statusCode
   });
-  if (ipLogs.length > 500) ipLogs.length = 500;
+  if (telemetryLogs.length > 1000) telemetryLogs.length = 1000;
+}
+
+function makeWorkspace(userId, username) {
+  return {
+    status: "ACTIVE",
+    ledger: { balance: 100, reserved: 0, state: "IDLE", settledCount: 0 },
+    org: {
+      orgId: "ORG-" + crypto.randomBytes(2).toString("hex").toUpperCase(),
+      activeContext: "MEMBER",
+      records: {
+        [userId]: { owner: userId, scope: "MEMBER", label: "Workspace Record (" + username + ")" },
+        "RESTRICTED-CTX-01": { owner: "VAULT_CORE", scope: "ELEVATED", label: "Protected Context Resource" }
+      }
+    },
+    pipeline: {
+      stage: "DRAFT",
+      stepToken: crypto.randomBytes(4).toString("hex"),
+      completedRuns: 0
+    }
+  };
+}
+
+function ensureAdminAccount() {
+  if (!accountsByEmail.has(ADMIN_EMAIL)) {
+    accountsByEmail.set(ADMIN_EMAIL, {
+      id: "ADM-001",
+      username: "khalid_sec",
+      email: ADMIN_EMAIL,
+      passwordHash: hashSecret(ADMIN_PLAIN),
+      role: "ADMIN",
+      createdAt: new Date().toISOString(),
+      workspace: null
+    });
+  }
+}
+ensureAdminAccount();
+
+function isRateLimited(ip) {
+  const now = Date.now();
+  const windowMs = 60 * 1000;
+  const maxTries = 12;
+  const list = (loginAttempts.get(ip) || []).filter(t => now - t < windowMs);
+  if (list.length >= maxTries) {
+    loginAttempts.set(ip, list);
+    return true;
+  }
+  list.push(now);
+  loginAttempts.set(ip, list);
+  return false;
 }
 
 function readToken(req) {
   const auth = req.headers.authorization || "";
   if (auth.startsWith("Bearer ")) return auth.slice(7).trim();
   const ck = req.headers.cookie || "";
-  const m = ck.match(/(?:^|;\s*)khalidsec_lab_token=([^;]+)/);
+  const m = ck.match(/(?:^|;\s*)ksl_session=([^;]+)/);
   return m ? decodeURIComponent(m[1]) : "";
 }
 
-function authStudent(req, res, next) {
+function requireAuth(req, res, next) {
   const tok = readToken(req);
-  const s = students.get(tok);
-  if (!s) {
-    recordLog(req, null, "AUTH_FAIL", "Token au cookie haipo");
-    return res.status(401).json({ error: "Jisajili kwanza ili kupata token/cookie." });
+  const user = sessionsByToken.get(tok);
+  if (!user) {
+    pushLog(req, null, "AUTH", "UNAUTHENTICATED", "Missing or invalid session token", 401);
+    return res.status(401).json({ error: "Ingia kwanza (Log In / Sign Up)." });
   }
-  if (s.status !== "ACTIVE") {
-    recordLog(req, s, "STATUS_BLOCK", `Hali ni ${s.status}`);
-    return res.status(403).json({ error: `Akaunti ipo ${s.status}.` });
+  if (user.role === "STUDENT" && user.workspace.status !== "ACTIVE") {
+    pushLog(req, user, "AUTH", "BLOCKED", "Account status: " + user.workspace.status, 403);
+    return res.status(403).json({ error: "Akaunti ipo " + user.workspace.status + "." });
   }
-  req.student = s;
+  req.user = user;
   next();
 }
 
-function authAdmin(req, res, next) {
-  const key = req.headers["x-admin-key"] || req.headers["x-seed-key"] || req.query.admin_key || req.query.seed || "";
-  if (key !== ADMIN_SECRET) {
-    recordLog(req, null, "ADMIN_DENIED", "Jaribio la admin/seed lisilo sahihi");
-    return res.status(403).json({ error: "Seed / Admin key si sahihi." });
-  }
-  next();
+function requireAdmin(req, res, next) {
+  const seedHdr = String(req.headers["x-admin-key"] || req.headers["x-seed-key"] || "");
+  if (seedHdr && verifySecret(seedHdr, hashSecret(ADMIN_SECRET))) return next();
+  if (req.user && req.user.role === "ADMIN") return next();
+  pushLog(req, req.user || null, "ADMIN", "FORBIDDEN", "Admin privileges required", 403);
+  return res.status(403).json({ error: "Ufikiaji wa Admin unahitajika." });
 }
 
-app.get("/health", (_, res) => res.json({ ok: true, lab: "KHALIDSEC_LOGIC_LAB", api: ALLOWED_ORIGIN }));
+app.get("/health", (_, res) => res.json({ ok: true, lab: "KHALIDSEC_LAB" }));
 
-app.post("/api/v1/lab/register", (req, res) => {
+app.post("/api/v1/auth/signup", (req, res) => {
+  const ip = getIp(req);
+  if (isRateLimited(ip)) return res.status(429).json({ error: "Majaribio mengi sana. Subiri kidogo." });
+
   const username = String(req.body.username || "").trim();
-  if (!username) return res.status(400).json({ error: "Weka username." });
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const password = String(req.body.password || "");
+  if (!username || !email || password.length < 6) {
+    return res.status(400).json({ error: "Weka username, email, na password (angalau herufi 6)." });
+  }
+  if (email === ADMIN_EMAIL || accountsByEmail.has(email)) {
+    return res.status(409).json({ error: "Email hii haiwezi kutumika au tayari ipo." });
+  }
 
   const id = "STU-" + crypto.randomBytes(3).toString("hex").toUpperCase();
-  const token = "KSL_" + crypto.randomBytes(16).toString("hex");
-  const student = {
+  const user = {
     id,
     username,
-    token,
-    status: "ACTIVE",
-    balance: 100,
-    score: 0,
+    email,
+    passwordHash: hashSecret(password),
+    role: "STUDENT",
     createdAt: new Date().toISOString(),
-    flow: { state: "OPEN", nonce: crypto.randomBytes(4).toString("hex") },
-    vault: {
-      [id]: { owner: id, note: `Rekodi yako (${username})` },
-      "VAULT-LOCKED": { owner: "SYSTEM", note: "Inahitaji uthibitisho wa muktadha wa idhini." }
-    },
-    escrow: { stage: "IDLE", settled: false }
+    workspace: makeWorkspace(id, username)
   };
+  accountsByEmail.set(email, user);
 
-  students.set(token, student);
-  recordLog(req, student, "REGISTER", `Token/cookie imetolewa (${id})`);
-  res.cookie("khalidsec_lab_token", token, { httpOnly: false, sameSite: "lax", maxAge: 43200000 });
+  const token = "KSL_" + crypto.randomBytes(18).toString("hex");
+  sessionsByToken.set(token, user);
+  res.cookie("ksl_session", token, { httpOnly: false, sameSite: "lax", maxAge: 86400000 });
+  pushLog(req, user, "AUTH", "SIGNUP", "New student registered from IP " + ip, 201);
+
   res.status(201).json({
     ok: true,
-    studentId: id,
-    username,
     token,
-    balance: student.balance,
-    score: student.score,
-    flow: student.flow,
-    escrow: student.escrow
+    user: { id: user.id, username: user.username, role: user.role },
+    workspace: user.workspace
   });
 });
 
-app.post("/api/v1/lab/workflow/step", authStudent, (req, res) => {
-  const s = req.student;
-  const action = String(req.body.action || "").toUpperCase();
-  const nonce = String(req.body.nonce || "");
-  recordLog(req, s, "WORKFLOW", `Action=${action}, State=${s.flow.state}`);
+app.post("/api/v1/auth/login", (req, res) => {
+  const ip = getIp(req);
+  if (isRateLimited(ip)) return res.status(429).json({ error: "Majaribio mengi sana. Subiri kidogo." });
 
-  if (action === "STAGE_1") {
-    s.flow.state = "STAGED";
-    return res.json({ ok: true, state: s.flow.state, nonceHint: "Kagua nonce ya session yako kabla ya COMMIT." });
+  ensureAdminAccount();
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const password = String(req.body.password || "");
+  const seedKey = String(req.body.seed_key || "").trim();
+
+  const user = accountsByEmail.get(email);
+  if (!user || !verifySecret(password, user.passwordHash)) {
+    pushLog(req, null, "AUTH", "LOGIN_FAIL", "Failed login attempt", 401);
+    return res.status(401).json({ error: "Taarifa za kuingia si sahihi." });
   }
-  if (action === "COMMIT") {
-    if (s.flow.state !== "STAGED" || nonce !== s.flow.nonce) {
-      return res.status(409).json({ ok: false, error: "Hatua au nonce haijalingana na mtiririko." });
-    }
-    s.flow.state = "COMMITTED";
-    s.flow.nonce = crypto.randomBytes(4).toString("hex");
-    s.score += 25;
-    return res.json({ ok: true, state: s.flow.state, score: s.score, nextNonce: s.flow.nonce });
+  if (user.role === "ADMIN" && seedKey && seedKey !== ADMIN_SECRET) {
+    pushLog(req, user, "AUTH", "ADMIN_SEED_MISMATCH", "Seed mismatch", 403);
+    return res.status(403).json({ error: "Seed key ya Admin si sahihi." });
   }
-  res.status(400).json({ error: "Tumia STAGE_1 au COMMIT." });
-});
 
-app.post("/api/v1/lab/records/inspect", authStudent, (req, res) => {
-  const s = req.student;
-  const recordId = String(req.body.record_id || "").trim();
-  const contextProof = String(req.body.context_proof || "").trim();
-  recordLog(req, s, "RECORD_ACCESS", `Target=${recordId}`);
+  const token = "KSL_" + crypto.randomBytes(18).toString("hex");
+  sessionsByToken.set(token, user);
+  res.cookie("ksl_session", token, { httpOnly: false, sameSite: "lax", maxAge: 86400000 });
+  pushLog(req, user, "AUTH", "LOGIN", "Logged in (" + user.role + ")", 200);
 
-  const item = s.vault[recordId];
-  if (!item) return res.status(404).json({ error: "Rekodi haipo." });
-  if (item.owner !== s.id && contextProof !== "VERIFIED_CONTEXT_TOKEN") {
-    return res.status(403).json({ ok: false, error: "Ufikiaji umekataliwa: uthibitisho wa umiliki/muktadha unahitajika." });
-  }
-  if (item.owner !== s.id) s.score += 50;
-  res.json({ ok: true, recordId, item, score: s.score });
-});
-
-app.post("/api/v1/lab/transfer/execute", authStudent, (req, res) => {
-  const s = req.student;
-  const amount = Number(req.body.amount);
-  const phase = String(req.body.phase || "HOLD").toUpperCase();
-  recordLog(req, s, "TRANSFER_FLOW", `Phase=${phase}, Amount=${amount}, Bal=${s.balance}`);
-
-  if (!Number.isFinite(amount) || amount <= 0) return res.status(400).json({ error: "Weka kiasi > 0." });
-  if (phase === "HOLD") {
-    if (s.balance < amount) return res.status(400).json({ error: "Salio halitoshi." });
-    s.balance -= amount;
-    s.escrow.stage = "HELD";
-    return res.json({ ok: true, stage: s.escrow.stage, balance: s.balance });
-  }
-  if (phase === "RELEASE") {
-    if (s.escrow.stage !== "HELD" || s.escrow.settled) {
-      return res.status(409).json({ ok: false, error: "Muamala haupo kwenye HELD au tayari umefungwa." });
-    }
-    s.escrow.stage = "RELEASED";
-    s.escrow.settled = true;
-    s.score += 75;
-    return res.json({ ok: true, stage: s.escrow.stage, balance: s.balance, score: s.score });
-  }
-  res.status(400).json({ error: "Tumia HOLD au RELEASE." });
-});
-
-app.post("/api/v1/lab/findings", authStudent, (req, res) => {
-  const s = req.student;
-  const severity = String(req.body.severity || "MEDIUM").toUpperCase();
-  const summary = String(req.body.summary || "").trim();
-  if (!summary) return res.status(400).json({ error: "Andika maelezo ya finding." });
-  const entry = {
-    id: "FND-" + crypto.randomBytes(3).toString("hex").toUpperCase(),
-    ts: new Date().toISOString(),
-    ip: clientIp(req),
-    studentId: s.id,
-    username: s.username,
-    severity,
-    summary
-  };
-  findings.unshift(entry);
-  recordLog(req, s, "FINDING_SUBMIT", `Severity=${severity}`);
-  res.status(201).json({ ok: true, entry });
-});
-
-app.get("/api/v1/admin/overview", authAdmin, (_, res) => {
   res.json({
     ok: true,
-    students: Array.from(students.values()).map(s => ({
-      id: s.id,
-      username: s.username,
-      status: s.status,
-      balance: s.balance,
-      score: s.score,
-      flowState: s.flow.state,
-      escrowStage: s.escrow.stage
-    })),
-    ipLogs: ipLogs.slice(0, 200),
-    findings: findings.slice(0, 100)
+    token,
+    user: { id: user.id, username: user.username, role: user.role },
+    workspace: user.workspace
   });
 });
 
-app.post("/api/v1/admin/command", authAdmin, (req, res) => {
-  const studentId = String(req.body.student_id || "").trim();
-  const cmd = String(req.body.command || "").toUpperCase().trim();
-  const target = Array.from(students.values()).find(x => x.id === studentId || x.username === studentId);
-  if (!target) return res.status(404).json({ error: "Mwanafunzi hajapatikana." });
-
-  if (cmd === "SUSPEND") target.status = "SUSPENDED";
-  else if (cmd === "ACTIVATE") target.status = "ACTIVE";
-  else if (cmd === "RESET") {
-    target.balance = 100;
-    target.flow.state = "OPEN";
-    target.escrow.stage = "IDLE";
-    target.escrow.settled = false;
-  }
-  recordLog(req, target, "ADMIN_CMD", `Command=${cmd} -> ${target.id}`);
-  res.json({ ok: true, student: { id: target.id, status: target.status, balance: target.balance, score: target.score } });
+app.get("/api/v1/lab/session", requireAuth, (req, res) => {
+  res.json({
+    ok: true,
+    user: { id: req.user.id, username: req.user.username, role: req.user.role },
+    workspace: req.user.workspace
+  });
 });
 
-app.listen(PORT, () => console.log(`KHALIDSEC LAB API listening on ${PORT}`));
+app.post("/api/v1/ctf/ledger", requireAuth, (req, res) => {
+  const ws = req.user.workspace;
+  const op = String(req.body.op || "").toUpperCase();
+  const amount = Number(req.body.amount);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    pushLog(req, req.user, "CRITICAL_LEDGER", op || "UNKNOWN", "Invalid amount", 400);
+    return res.status(400).json({ error: "Kiasi lazima kiwe namba chanya." });
+  }
+
+  if (op === "HOLD") {
+    if (ws.ledger.balance < amount) {
+      pushLog(req, req.user, "CRITICAL_LEDGER", "HOLD_REJECTED", "Insufficient balance", 409);
+      return res.status(409).json({ error: "Salio halitoshi kwa hatua hii." });
+    }
+    ws.ledger.balance -= amount;
+    ws.ledger.reserved += amount;
+    ws.ledger.state = "HELD";
+    pushLog(req, req.user, "CRITICAL_LEDGER", "HOLD", "Amount=" + amount + ", Bal=" + ws.ledger.balance + ", Res=" + ws.ledger.reserved, 200);
+    return res.json({ ok: true, ledger: ws.ledger });
+  }
+
+  if (op === "SETTLE") {
+    if (ws.ledger.state !== "HELD" || ws.ledger.reserved < amount) {
+      pushLog(req, req.user, "CRITICAL_LEDGER", "SETTLE_REJECTED", "Invalid state or reserve", 409);
+      return res.status(409).json({ error: "Hali ya muamala hairuhusu SETTLE kwa kiasi hicho." });
+    }
+    ws.ledger.reserved -= amount;
+    ws.ledger.settledCount += 1;
+    ws.ledger.state = ws.ledger.reserved > 0 ? "HELD" : "SETTLED";
+    pushLog(req, req.user, "CRITICAL_LEDGER", "SETTLE", "Settled=" + amount + ", State=" + ws.ledger.state, 200);
+    return res.json({ ok: true, ledger: ws.ledger });
+  }
+
+  if (op === "CANCEL_HOLD") {
+    if (ws.ledger.state !== "HELD" || ws.ledger.reserved <= 0) {
+      pushLog(req, req.user, "CRITICAL_LEDGER", "CANCEL_REJECTED", "No active hold", 409);
+      return res.status(409).json({ error: "Hakuna kiasi kilichohifadhiwa kurejeshwa." });
+    }
+    const releaseAmt = Math.min(amount, ws.ledger.reserved);
+    ws.ledger.reserved -= releaseAmt;
+    ws.ledger.balance += releaseAmt;
+    ws.ledger.state = ws.ledger.reserved > 0 ? "HELD" : "IDLE";
+    pushLog(req, req.user, "CRITICAL_LEDGER", "CANCEL_HOLD", "Released=" + releaseAmt + ", Bal=" + ws.ledger.balance, 200);
+    return res.json({ ok: true, ledger: ws.ledger });
+  }
+
+  pushLog(req, req.user, "CRITICAL_LEDGER", "INVALID_OP", op, 400);
+  res.status(400).json({ error: "Operesheni isiyotambulika." });
+});
+
+app.post("/api/v1/ctf/org", requireAuth, (req, res) => {
+  const ws = req.user.workspace;
+  const action = String(req.body.action || "READ").toUpperCase();
+  const targetId = String(req.body.target_id || "").trim();
+  const contextHeader = String(req.body.context_token || "").trim();
+
+  if (action === "SWITCH_CONTEXT") {
+    const allowed = ["MEMBER", "AUDITOR_READ"];
+    if (!allowed.includes(targetId)) {
+      pushLog(req, req.user, "HIGH_ORG", "CTX_DENIED", "Requested context=" + targetId, 403);
+      return res.status(403).json({ error: "Muktadha huu hauruhusiwi." });
+    }
+    ws.org.activeContext = targetId;
+    pushLog(req, req.user, "HIGH_ORG", "SWITCH_CONTEXT", "Context=" + targetId, 200);
+    return res.json({ ok: true, activeContext: ws.org.activeContext });
+  }
+
+  if (action === "READ") {
+    const rec = ws.org.records[targetId];
+    if (!rec) {
+      pushLog(req, req.user, "HIGH_ORG", "NOT_FOUND", targetId, 404);
+      return res.status(404).json({ error: "Rekodi haipo." });
+    }
+    const authorized = rec.owner === req.user.id || (ws.org.activeContext === "AUDITOR_READ" && Boolean(contextHeader));
+    if (!authorized) {
+      pushLog(req, req.user, "HIGH_ORG", "ACCESS_DENIED", "Target=" + targetId + ", Ctx=" + ws.org.activeContext, 403);
+      return res.status(403).json({ error: "Ufikiaji umekataliwa kwa muktadha wa sasa." });
+    }
+    pushLog(req, req.user, "HIGH_ORG", "READ_OK", "Target=" + targetId, 200);
+    return res.json({ ok: true, record: rec });
+  }
+
+  pushLog(req, req.user, "HIGH_ORG", "INVALID_ACTION", action, 400);
+  res.status(400).json({ error: "Action isiyotambulika." });
+});
+
+app.post("/api/v1/ctf/pipeline", requireAuth, (req, res) => {
+  const ws = req.user.workspace;
+  const action = String(req.body.action || "").toUpperCase();
+  const tokenInput = String(req.body.step_token || "").trim();
+
+  if (action === "ADVANCE") {
+    if (ws.pipeline.stage === "DRAFT") {
+      ws.pipeline.stage = "REVIEW";
+      pushLog(req, req.user, "MEDIUM_PIPELINE", "ADVANCE_REVIEW", "Stage=REVIEW", 200);
+      return res.json({ ok: true, stage: ws.pipeline.stage });
+    }
+    if (ws.pipeline.stage === "REVIEW") {
+      ws.pipeline.stage = "APPROVED";
+      pushLog(req, req.user, "MEDIUM_PIPELINE", "ADVANCE_APPROVED", "Stage=APPROVED", 200);
+      return res.json({ ok: true, stage: ws.pipeline.stage });
+    }
+    pushLog(req, req.user, "MEDIUM_PIPELINE", "ADVANCE_BLOCKED", "Stage=" + ws.pipeline.stage, 409);
+    return res.status(409).json({ error: "Hujaweza kusonga mbele kutoka hali ya sasa." });
+  }
+
+  if (action === "FINALIZE") {
+    if (ws.pipeline.stage !== "APPROVED" || tokenInput !== ws.pipeline.stepToken) {
+      pushLog(req, req.user, "MEDIUM_PIPELINE", "FINALIZE_REJECTED", "Stage=" + ws.pipeline.stage, 409);
+      return res.status(409).json({ error: "Masharti ya FINALIZE hayajakamilika." });
+    }
+    ws.pipeline.stage = "COMPLETED";
+    ws.pipeline.completedRuns += 1;
+    ws.pipeline.stepToken = crypto.randomBytes(4).toString("hex");
+    pushLog(req, req.user, "MEDIUM_PIPELINE", "FINALIZE_OK", "Runs=" + ws.pipeline.completedRuns, 200);
+    return res.json({ ok: true, pipeline: ws.pipeline });
+  }
+
+  pushLog(req, req.user, "MEDIUM_PIPELINE", "INVALID_ACTION", action, 400);
+  res.status(400).json({ error: "Action isiyotambulika." });
+});
+
+app.post("/api/v1/lab/findings", requireAuth, (req, res) => {
+  const severity = String(req.body.severity || "MEDIUM").toUpperCase();
+  const platform = String(req.body.platform || "GENERAL").toUpperCase();
+  const notes = String(req.body.notes || "").trim();
+  if (!notes) return res.status(400).json({ error: "Weka maelezo ya uchunguzi." });
+
+  const item = {
+    id: "REP-" + crypto.randomBytes(3).toString("hex").toUpperCase(),
+    ts: new Date().toISOString(),
+    ip: getIp(req),
+    userId: req.user.id,
+    username: req.user.username,
+    severity,
+    platform,
+    notes
+  };
+  findings.unshift(item);
+  pushLog(req, req.user, platform, "SUBMIT_FINDING", item.id + " [" + severity + "]", 201);
+  res.status(201).json({ ok: true, finding: item });
+});
+
+app.get("/api/v1/admin/dashboard", requireAuth, requireAdmin, (req, res) => {
+  const filterIp = String(req.query.ip || "").trim();
+  const students = Array.from(accountsByEmail.values())
+    .filter(u => u.role === "STUDENT")
+    .map(u => ({
+      id: u.id,
+      username: u.username,
+      email: u.email,
+      status: u.workspace.status,
+      balance: u.workspace.ledger.balance,
+      reserved: u.workspace.ledger.reserved,
+      pipelineStage: u.workspace.pipeline.stage,
+      createdAt: u.createdAt
+    }));
+
+  const logs = filterIp
+    ? telemetryLogs.filter(l => l.ip.includes(filterIp))
+    : telemetryLogs.slice(0, 250);
+
+  res.json({ ok: true, students, logs, findings: findings.slice(0, 100) });
+});
+
+app.post("/api/v1/admin/command", requireAuth, requireAdmin, (req, res) => {
+  const targetKey = String(req.body.target || "").trim();
+  const cmd = String(req.body.command || "").toUpperCase().trim();
+  const student = Array.from(accountsByEmail.values()).find(
+    u => u.role === "STUDENT" && (u.id === targetKey || u.username === targetKey || u.email === targetKey)
+  );
+  if (!student) return res.status(404).json({ error: "Mwanafunzi hajapatikana." });
+
+  if (cmd === "SUSPEND") student.workspace.status = "SUSPENDED";
+  else if (cmd === "ACTIVATE") student.workspace.status = "ACTIVE";
+  else if (cmd === "RESET") {
+    student.workspace = makeWorkspace(student.id, student.username);
+  } else {
+    return res.status(400).json({ error: "Command isiyotambulika." });
+  }
+
+  pushLog(req, req.user, "ADMIN", "COMMAND_" + cmd, "Target=" + student.id, 200);
+  res.json({ ok: true, studentId: student.id, status: student.workspace.status });
+});
+
+app.listen(PORT, () => console.log("KHALIDSEC LAB server running on port " + PORT));
