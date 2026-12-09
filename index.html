@@ -374,5 +374,124 @@ document.getElementById("btnSendCmd").onclick = async () => {
   }
 })();
 </script>
+
+<!-- KHALIDSEC INTERACTIVE LAB TERMINAL -->
+<section id="ksl-terminal-section" style="margin-top:20px;background:#0d1117;border:1px solid #30363d;border-radius:12px;padding:16px;color:#e6edf3;font-family:monospace;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+    <div>
+      <div style="font-size:15px;font-weight:700;color:#58a6ff;">Target 1 · CRITICAL — Uchunguzi wa Logic &amp; Muundo wa Mfumo</div>
+      <div style="font-size:12px;color:#8b949e;">Lengo: Chunguza jinsi mfumo wa kampuni ulivyojengwa na gundua udhaifu wa logic/idhini wa kiwango cha CRITICAL.</div>
+    </div>
+    <button type="button" id="ksl-open-term-btn" style="background:#238636;color:#fff;border:none;padding:8px 12px;border-radius:6px;cursor:pointer;font-family:inherit;">Fungua / Lenga Terminal</button>
+  </div>
+
+  <div id="ksl-term-screen" style="background:#010409;border:1px solid #21262d;border-radius:8px;padding:12px;height:230px;overflow-y:auto;font-size:12px;line-height:1.5;margin-bottom:10px;">
+    <div style="color:#7ee787;">KHALIDSEC LAB TERMINAL [v1.0] — Andika <b>help</b> kuona amri za uchunguzi.</div>
+    <div style="color:#8b949e;">Mfano: status | session | critical PUBLIC_OVERVIEW | critical ORG_TOPOLOGY | critical INTERNAL_BLUEPRINT AUDIT_REVIEW</div>
+  </div>
+
+  <form id="ksl-term-form" style="display:flex;gap:8px;">
+    <span style="align-self:center;color:#7ee787;font-size:12px;">ksl@lab:~$</span>
+    <input id="ksl-term-input" type="text" autocomplete="off" placeholder="Andika command hapa (mf. help, session, critical PUBLIC_OVERVIEW)..." style="flex:1;background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:8px 10px;font-family:inherit;font-size:12px;" />
+    <button type="submit" style="background:#1f6feb;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-family:inherit;">Tuma</button>
+  </form>
+</section>
+
+<script>
+(function() {
+  const apiBase = "https://findguard-api-production.up.railway.app";
+  const screen = document.getElementById("ksl-term-screen");
+  const form = document.getElementById("ksl-term-form");
+  const input = document.getElementById("ksl-term-input");
+  const openBtn = document.getElementById("ksl-open-term-btn");
+  if (!screen || !form || !input) return;
+
+  function appendLine(text, color) {
+    const div = document.createElement("div");
+    div.style.color = color || "#e6edf3";
+    div.style.whiteSpace = "pre-wrap";
+    div.textContent = text;
+    screen.appendChild(div);
+    screen.scrollTop = screen.scrollHeight;
+  }
+
+  function getToken() {
+    return localStorage.getItem("ksl_token") || localStorage.getItem("token") || "";
+  }
+
+  async function apiCall(path, method, body, extraHeaders) {
+    const headers = Object.assign({ "Content-Type": "application/json" }, extraHeaders || {});
+    const tok = getToken();
+    if (tok) headers["Authorization"] = "Bearer " + tok;
+    const res = await fetch(apiBase + path, {
+      method: method || "GET",
+      credentials: "include",
+      headers,
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const data = await res.json().catch(() => ({}));
+    return { status: res.status, data };
+  }
+
+  if (openBtn) {
+    openBtn.addEventListener("click", () => {
+      appendLine("[LAB] Terminal ya uchunguzi wa CRITICAL iko tayari. Jaribu: session au critical PUBLIC_OVERVIEW", "#58a6ff");
+      input.focus();
+    });
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const raw = input.value.trim();
+    if (!raw) return;
+    appendLine("ksl@lab:~$ " + raw, "#79c0ff");
+    input.value = "";
+
+    const parts = raw.split(/s+/);
+    const cmd = parts[0].toLowerCase();
+
+    if (cmd === "help") {
+      appendLine([
+        "Amri zinazopatikana:",
+        "  help                                    - Onyesha mwongozo huu",
+        "  status                                  - Angalia hali ya API na token ya session",
+        "  session                                 - Vuta taarifa za workspace yako ya sasa",
+        "  critical <CONTEXT> [SCOPE]              - Chunguza logic/muundo wa mfumo",
+        "  clear                                   - Safisha skrini ya terminal"
+      ].join("
+"), "#d2a8ff");
+      return;
+    }
+
+    if (cmd === "clear") {
+      screen.innerHTML = "";
+      return;
+    }
+
+    if (cmd === "status") {
+      const h = await fetch(apiBase + "/health").then(r => r.json()).catch(() => ({}));
+      appendLine("API Health: " + JSON.stringify(h) + " | Token Present: " + Boolean(getToken()), "#7ee787");
+      return;
+    }
+
+    if (cmd === "session") {
+      const out = await apiCall("/api/v1/lab/session", "GET");
+      appendLine("[" + out.status + "] " + JSON.stringify(out.data, null, 2), out.status === 200 ? "#e6edf3" : "#f85149");
+      return;
+    }
+
+    if (cmd === "critical") {
+      const context = parts[1] || "PUBLIC_OVERVIEW";
+      const scope = parts[2] || "STANDARD";
+      const out = await apiCall("/api/v1/ctf/critical", "POST", { context, scope }, { "X-Lab-Scope": scope });
+      appendLine("[" + out.status + "] " + JSON.stringify(out.data, null, 2), out.status === 200 ? "#7ee787" : "#ffa657");
+      return;
+    }
+
+    appendLine("Amri haijatambulika: " + cmd + ". Andika help.", "#f85149");
+  });
+})();
+</script>
+
 </body>
 </html>
