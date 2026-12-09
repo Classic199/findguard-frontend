@@ -513,25 +513,52 @@
             }
         }
 
-        async function checkApiHealth() {
-            const dot = document.getElementById('apiStatusDot');
-            const text = document.getElementById('apiStatusText');
-            try {
-                const res = await fetch(`${API_BASE}/`, { method: 'GET', mode: 'cors' });
-                if (res.ok || res.status === 404) {
-                    dot.className = 'status-dot dot-online';
-                    text.textContent = 'API ONLINE';
-                    text.style.color = 'var(--success)';
-                    return;
-                }
-                throw new Error('Bad status');
-            } catch (error) {
-                dot.className = 'status-dot dot-offline';
-                text.textContent = 'API OFFLINE / CORS';
-                text.style.color = 'var(--danger)';
-            }
+        async function checkApiHealth(attempt = 1) {
+      const dot = document.getElementById('apiStatusDot');
+      const text = document.getElementById('apiStatusText');
+      if (text) {
+        text.textContent = attempt > 1 ? `CHECKING API (${attempt})...` : 'CHECKING API...';
+        text.style.color = '#93c5fd';
+      }
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        const res = await fetch(`${API_BASE}/`, {
+          method: 'GET',
+          mode: 'cors',
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        if (res.ok || res.status === 404) {
+          if (dot) dot.className = 'status-dot dot-online';
+          if (text) {
+            text.textContent = 'API ONLINE';
+            text.style.color = 'var(--success)';
+          }
+          return true;
         }
-        checkApiHealth();
+        throw new Error('Bad status');
+      } catch (error) {
+        clearTimeout(timer);
+        if (attempt < 2) {
+          await new Promise(r => setTimeout(r, 1200));
+          return checkApiHealth(attempt + 1);
+        }
+        if (dot) dot.className = 'status-dot dot-offline';
+        if (text) {
+          text.textContent = 'API OFFLINE / CORS (Tap to retry)';
+          text.style.color = 'var(--danger)';
+        }
+        return false;
+      }
+    }
+    const statusBadge = document.getElementById('apiStatusText')?.parentElement;
+    if (statusBadge && !statusBadge.dataset.retryBound) {
+      statusBadge.dataset.retryBound = '1';
+      statusBadge.style.cursor = 'pointer';
+      statusBadge.addEventListener('click', () => checkApiHealth(1));
+    }
+    checkApiHealth(1);
 
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
