@@ -537,8 +537,10 @@
             container.innerHTML = '<p class="text-sm" style="text-align: center;">Inapakia...</p>';
             
             try {
-                const devices = await apiFetch('/api/v1/devices'); 
-                
+                const rawDevices = await apiFetch('/api/v1/devices');
+                const devices = Array.isArray(rawDevices) ? rawDevices : (rawDevices.devices || []);
+                window.__FG_DEVICES = devices;
+
                 if (!devices || devices.length === 0) {
                     container.innerHTML = '<p class="text-sm text-muted">Hakuna vifaa vilivyosajiliwa.</p>';
                     return;
@@ -546,28 +548,39 @@
 
                 container.innerHTML = '';
                 devices.forEach(dev => {
+                    const isLocked = Boolean(dev.is_locked) || dev.status === 'LOCKED';
+                    const isRinging = Boolean(dev.ringing) || dev.status === 'RINGING';
                     let badgeClass = 'badge-active';
-                    let badgeText = 'Active';
-                    if (dev.status === 'LOCKED') { badgeClass = 'badge-locked'; badgeText = 'Locked'; }
-                    if (dev.status === 'RINGING') { badgeClass = 'badge-ringing'; badgeText = 'Ringing'; }
+                    let badgeText = dev.is_active === false ? 'Inactive' : 'Active';
+                    if (isLocked) { badgeClass = 'badge-locked'; badgeText = 'Locked'; }
+                    else if (isRinging) { badgeClass = 'badge-ringing'; badgeText = 'Ringing'; }
 
                     const devId = dev.id ?? dev.device_id;
+                    const devName = dev.device_name || dev.name || 'Kifaa';
+                    const loc = dev.location || {};
+                    const hasCoords = typeof loc.latitude === 'number' && typeof loc.longitude === 'number';
+                    const latText = hasCoords ? Number(loc.latitude).toFixed(5) : '-';
+                    const lngText = hasCoords ? Number(loc.longitude).toFixed(5) : '-';
+                    const batText = typeof loc.battery_level === 'number' ? ` | Betri: ${loc.battery_level}%` : '';
+                    const msgHtml = dev.lost_message ? `<div class="text-xs mt-1" style="color: var(--warning);">Ujumbe: ${dev.lost_message}</div>` : '';
+
                     const card = document.createElement('div');
                     card.className = 'device-card';
                     card.innerHTML = `
                         <div class="device-header">
                             <div>
-                                <div class="font-bold">${dev.name || 'Kifaa'}</div>
-                                <div class="text-xs" style="color: var(--text-muted);">ID: ${devId}</div>
+                                <div class="font-bold">${devName}</div>
+                                <div class="text-xs" style="color: var(--text-muted);">UUID: ${dev.device_uuid || '-'} | ID: ${devId}</div>
                             </div>
                             <span class="badge ${badgeClass}">${badgeText}</span>
                         </div>
+                        ${msgHtml}
                         <div class="location-box" id="loc-${devId}">
                             <div class="flex items-center gap-2 text-xs" style="color: var(--primary); margin-bottom: 4px;">
                                 <i data-lucide="map-pin" size="14"></i> Eneo:
                             </div>
-                            <div class="place-name font-bold" style="font-size: 0.9rem;">Inasubiri GPS...</div>
-                            <div class="coords text-xs text-muted font-mono mt-1">Lat: -, Lng: -</div>
+                            <div class="place-name font-bold" style="font-size: 0.9rem;">${hasCoords ? 'Inatafuta jina la eneo...' : 'Hakuna coordinates za GPS'}</div>
+                            <div class="coords text-xs text-muted font-mono mt-1">Lat: ${latText}, Lng: ${lngText}${batText}</div>
                         </div>
                         <div class="device-actions">
                             <button class="btn btn-outline" onclick="getLocation(${devId})"><i data-lucide="crosshair" size="14"></i> Location</button>
@@ -577,6 +590,9 @@
                         </div>
                     `;
                     container.appendChild(card);
+                    if (hasCoords) {
+                        reverseGeocodeBox(devId, loc.latitude, loc.longitude);
+                    }
                 });
                 lucide.createIcons();
             } catch (err) {
@@ -598,9 +614,48 @@
             } catch (err) {}
         }
 
+        
+        async function reverseGeocodeBox(deviceId, lat, lng) {
+            const box = document.getElementById(`loc-${deviceId}`);
+            if (!box) return;
+            const placeEl = box.querySelector('.place-name');
+            if (!placeEl) return;
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`, {
+                    headers: { "Accept": "application/json" }
+                });
+                const data = await res.json();
+                const addr = data.address || {};
+                const parts = [
+                    addr.road || addr.suburb || addr.neighbourhood,
+                    addr.city || addr.town || addr.village || addr.state_district,
+                    addr.country
+                ].filter(Boolean);
+                placeEl.textContent = parts.length ? parts.join(", ") : (data.display_name || "Eneo halisi");
+                placeEl.style.color = 'var(--success)';
+            } catch (err) {
+                placeEl.textContent = "Imeshindwa kupata jina la eneo";
+                placeEl.style.color = 'var(--warning)';
+            }
+        }
+
         async function getLocation(deviceId) {
             const box = document.getElementById(`loc-${deviceId}`);
             if (!box) return;
+            const stored = (window.__FG_DEVICES || []).find(d => (d.id ?? d.device_id) === deviceId);
+            if (stored && stored.location && typeof stored.location.latitude === 'number' && typeof stored.location.longitude === 'number') {
+                const { latitude: lat, longitude: lng, battery_level: bat } = stored.location;
+                box.innerHTML = `
+                    <div class="flex items-center gap-2 text-xs" style="color: var(--primary); margin-bottom: 4px;">
+                        <i data-lucide="map-pin" size="14"></i> Eneo:
+                    </div>
+                    <div class="place-name font-bold" style="font-size: 0.9rem;">Inatafuta jina la eneo...</div>
+                    <div class="coords text-xs text-muted font-mono mt-1">Lat: ${Number(lat).toFixed(5)}, Lng: ${Number(lng).toFixed(5)}${typeof bat === 'number' ? ` | Betri: ${bat}%` : ''}</div>
+                `;
+                lucide.createIcons();
+                await reverseGeocodeBox(deviceId, lat, lng);
+                return;
+            }
             
             box.innerHTML = `<div class="text-xs" style="color: var(--warning);">Inatafuta GPS...</div>`;
             
@@ -704,16 +759,20 @@
 
                 tbody.innerHTML = '';
                 logs.slice(0, 100).forEach(log => {
+                    const riskVal = log.risk_level || log.risk || 'LOW';
                     let riskClass = 'log-risk-low';
-                    if (log.risk === 'HIGH') riskClass = 'log-risk-high';
-                    else if (log.risk === 'MEDIUM') riskClass = 'log-risk-medium';
+                    if (riskVal === 'HIGH') riskClass = 'log-risk-high';
+                    else if (riskVal === 'MEDIUM') riskClass = 'log-risk-medium';
+
+                    const ipVal = log.ip_address || log.ip || '-';
+                    const reasonVal = log.risk_reason || log.reason || (log.device_id ? `Device #${log.device_id}` : '-');
 
                     const tr = document.createElement('tr');
                     tr.innerHTML = `
                         <td class="font-bold">${log.action || 'N/A'}</td>
-                        <td class="${riskClass}">${log.risk || 'LOW'}</td>
-                        <td class="font-mono text-xs">${log.ip || '-'}</td>
-                        <td class="text-xs">${log.reason || log.device_id || '-'}</td>
+                        <td class="${riskClass}">${riskVal}</td>
+                        <td class="font-mono text-xs">${ipVal}</td>
+                        <td class="text-xs">${reasonVal}</td>
                     `;
                     tbody.appendChild(tr);
                 });
