@@ -651,6 +651,67 @@ $("deleteLogsBtn")?.addEventListener("click", async () => {
     clearSessionStorage();
   }
 })();
+
+(function bindKhalidSignup(){
+  const tLogin = document.getElementById("tabLoginBtn");
+  const tSignup = document.getElementById("tabSignupBtn");
+  const fLogin = document.getElementById("loginForm");
+  const fSignup = document.getElementById("signupForm");
+  const alertBox = document.getElementById("loginAlert");
+  const sBtn = document.getElementById("signupBtn");
+
+  function setMode(mode){
+    const isSignup = mode === "signup";
+    if (tLogin) tLogin.classList.toggle("active", !isSignup);
+    if (tSignup) tSignup.classList.toggle("active", isSignup);
+    if (fLogin) fLogin.style.display = isSignup ? "none" : "block";
+    if (fSignup) fSignup.style.display = isSignup ? "block" : "none";
+    if (alertBox) alertBox.style.display = "none";
+  }
+
+  tLogin?.addEventListener("click", () => setMode("login"));
+  tSignup?.addEventListener("click", () => setMode("signup"));
+
+  fSignup?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const uname = document.getElementById("regUsername")?.value.trim() || "";
+    const email = document.getElementById("regEmail")?.value.trim() || "";
+    const pass = document.getElementById("regPassword")?.value || "";
+    if (!email || !pass) {
+      if (typeof showAlert === "function" && alertBox) showAlert(alertBox, "Weka Email na Nenosiri kwanza.", false);
+      return;
+    }
+    if (sBtn) { sBtn.disabled = true; sBtn.textContent = "Inasajili…"; }
+    try {
+      const base = (typeof CONFIG !== "undefined" && CONFIG.API_BASE) ? CONFIG.API_BASE : "https://findguard-api-production-5ecb6ccf.up.railway.app";
+      const res = await fetch(base + "/api/v1/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: uname || email.split("@")[0], email, password: pass })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || data.message || "Imeshindikana kusajili");
+      const tok = data.access_token || data.token || data.accessToken;
+      if (tok && typeof setToken === "function" && typeof enterDashboard === "function") {
+        setToken(tok);
+        if (typeof CURRENT_USER !== "undefined" && typeof normalizeUser === "function") {
+          CURRENT_USER = normalizeUser(data, email);
+          if (typeof saveSessionUser === "function") saveSessionUser(CURRENT_USER);
+        }
+        await enterDashboard();
+      } else {
+        setMode("login");
+        const uInput = document.getElementById("username");
+        if (uInput) uInput.value = email;
+        if (typeof showAlert === "function" && alertBox) showAlert(alertBox, "Akaunti imeundwa! Sasa ingia.", true);
+      }
+    } catch (err) {
+      if (typeof showAlert === "function" && alertBox) showAlert(alertBox, err.message || "Hitilafu wakati wa kusajili", false);
+    } finally {
+      if (sBtn) { sBtn.disabled = false; sBtn.textContent = "Unda Akaunti (Sign Up)"; }
+    }
+  });
+})();
 </script>
 </body>
 </html>
