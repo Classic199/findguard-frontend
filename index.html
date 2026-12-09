@@ -553,11 +553,6 @@
             } catch (err) {}
         });
 
-        document.getElementById('quickUserBtn').addEventListener('click', () => {
-            alert("Ingiza email na password ya akaunti yako kwenye fomu ya Login. Ikiwa huna akaunti, wasiliana na Admin.");
-            document.getElementById('email')?.focus();
-        });
-
         document.getElementById('logoutBtn').addEventListener('click', () => {
             localStorage.removeItem('fg_token');
             localStorage.removeItem('fg_session');
