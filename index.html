@@ -47,9 +47,21 @@
     button.secondary { background: #1f2937; border: 1px solid #374151; }
     button.green { background: #15803d; }
     .hidden { display: none; }
-    .lab-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-top: 10px; }
-    .lab-btn { text-align: left; background: #172033; border: 1px solid #2c3a52; }
-    .lab-btn.active { border-color: #38bdf8; background: #172b46; }
+    .lab-tabs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .lab-btn {
+      text-align: left;
+      background: #172033;
+      border: 1px solid #2c3a52;
+    }
+    .lab-btn.active {
+      border-color: #38bdf8;
+      background: #172b46;
+    }
     .term-box {
       background: #05080f;
       border: 1px solid #233044;
@@ -66,8 +78,16 @@
       margin-bottom: 10px;
       white-space: pre-wrap;
     }
-    .term-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 0; }
-    .term-bar input { margin-bottom: 0; font-family: ui-monospace, monospace; }
+    .term-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 0;
+    }
+    .term-bar input {
+      margin-bottom: 0;
+      font-family: ui-monospace, monospace;
+    }
     pre.stream {
       background: #05080f;
       border: 1px solid #233044;
@@ -77,6 +97,17 @@
       max-height: 220px;
       overflow: auto;
       margin: 0;
+    }
+    .list-box {
+      background: #0b101b;
+      border: 1px solid #233044;
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 10px;
+      font-size: 12.5px;
+      white-space: pre-wrap;
+      max-height: 240px;
+      overflow-y: auto;
     }
   </style>
 </head>
@@ -90,7 +121,7 @@
     </div>
   </div>
 
-  <!-- SEHEMU YA KUINGIA / KUJISAJILI -->
+  <!-- KUINGIA / KUJISAJILI -->
   <div id="authCard" class="card">
     <div class="row" style="margin-bottom:12px;">
       <button id="tabLogin" type="button">Ingia</button>
@@ -121,6 +152,7 @@
     <div class="card">
       <h2>Chagua Labu Yako</h2>
       <div class="muted">Bonyeza labu unayotaka kufanyia kazi. Sehemu ya uchunguzi na terminal yake itafunguka hapo hapo.</div>
+
       <div class="lab-tabs">
         <button type="button" class="lab-btn active" data-lab="1">
           <div><b>Labu 1 · CRITICAL</b></div>
@@ -139,13 +171,13 @@
       <!-- SEHEMU INAYOFUNGUKA KWA LABU ILIYOCHAGULIWA -->
       <div id="activeLabPanel" class="term-box">
         <h3 id="labTitle">Labu 1 · CRITICAL</h3>
-        <div id="labDesc" class="muted">Lengo lako ni kuchunguza jinsi mfumo ulivyojengwa na kutafuta udhaifu wa kiwango cha CRITICAL. Tumia akili na uchunguzi kwenye terminal hapa chini.</div>
+        <div id="labDesc" class="muted"></div>
 
         <div id="termLog" class="term-log"></div>
 
         <form id="termForm" class="term-bar">
           <span style="color:#4ade80;">lab&gt;</span>
-          <input id="termInput" type="text" autocomplete="off" placeholder="Andika: msaada au hali au chunguza" />
+          <input id="termInput" type="text" autocomplete="off" placeholder="Andika: msaada au hali au chunguza muundo" />
           <button class="green" type="submit">Tuma</button>
         </form>
       </div>
@@ -153,7 +185,7 @@
 
     <div class="card">
       <h3>Wasilisha Ripoti ya Udhaifu (Finding)</h3>
-      <div class="muted">Ukishapata udhaifu kwenye labu yoyote, andika ulichogundua na utume ripoti.</div>
+      <div class="muted">Ukishapata udhaifu kwenye labu yoyote, eleza ulichogundua na utume ripoti.</div>
       <form id="findingForm">
         <label class="muted">Labu</label>
         <select id="findingPlatform">
@@ -174,7 +206,7 @@
     </div>
   </div>
 
-  <!-- DASHBOARD YA ADMIN -->
+  <!-- DASHIBODI YA ADMIN -->
   <div id="adminArea" class="hidden">
     <div class="card">
       <h2>Dashibodi ya Admin</h2>
@@ -183,6 +215,7 @@
       </div>
       <input id="filterIpInput" type="text" placeholder="Chuja kwa IP (mfano: 196.249.)" />
       <div id="adminSummary" class="muted">Bonyeza "Sasisha Data" kuona wanafunzi, logs, na ripoti.</div>
+      <div id="adminDetails" class="list-box">Hakuna data iliyovutwa bado.</div>
     </div>
   </div>
 
@@ -199,15 +232,15 @@ let currentLab = "1";
 const LAB_INFO = {
   "1": {
     title: "Labu 1 · CRITICAL",
-    desc: "Lengo: Chunguza muundo wa mfumo wa ndani na utafute udhaifu wa kiwango cha CRITICAL. Andika 'msaada' kuona amri rahisi."
+    desc: "Lengo: Chunguza muundo wa mfumo wa ndani na utafute udhaifu wa logic wa kiwango cha CRITICAL. Tumia akili na uchunguzi kwenye terminal."
   },
   "2": {
     title: "Labu 2 · HIGH",
-    desc: "Lengo: Chunguza jinsi mifumo inavyokagua idhini na muktadha wa mtumiaji. Tumia terminal hapa chini kuchunguza."
+    desc: "Lengo: Chunguza jinsi mfumo unavyodhibiti kumbukumbu kulingana na muktadha wa mtumiaji."
   },
   "3": {
     title: "Labu 3 · MEDIUM",
-    desc: "Lengo: Chunguza mtiririko wa hatua kuanzia mwanzo hadi mwisho na uone wapi kuna udhaifu wa mchakato."
+    desc: "Lengo: Chunguza mtiririko wa hatua na uthibitisho wa hatua kabla ya kukamilisha mchakato."
   }
 };
 
@@ -249,10 +282,10 @@ async function apiReq(path, method = "GET", body = null, extraHeaders = {}) {
 
 function selectLab(labNum) {
   currentLab = String(labNum);
-  document.querySelectorAll(".lab-btn").forEach(btn => {
+  document.querySelectorAll(".lab-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.lab === currentLab);
   });
-  const info = LAB_INFO[currentLab];
+  const info = LAB_INFO[currentLab] || LAB_INFO["1"];
   document.getElementById("labTitle").textContent = info.title;
   document.getElementById("labDesc").textContent = info.desc;
   document.getElementById("termLog").innerHTML = "";
@@ -260,7 +293,7 @@ function selectLab(labNum) {
   document.getElementById("termInput").focus();
 }
 
-document.querySelectorAll(".lab-btn").forEach(btn => {
+document.querySelectorAll(".lab-btn").forEach((btn) => {
   btn.addEventListener("click", () => selectLab(btn.dataset.lab));
 });
 
@@ -348,11 +381,11 @@ document.getElementById("termForm").addEventListener("submit", async (e) => {
 
   if (cmd === "msaada" || cmd === "help") {
     writeTerm([
-      "Amri rahisi za kutumia:",
-      "  msaada          - Onyesha amri hizi",
-      "  hali            - Angalia hali ya akaunti na labu yako",
-      "  chunguza [neno] - Tuma uchunguzi kwenye labu ya sasa",
-      "  futa            - Safisha maandishi ya terminal"
+      "Amri rahisi:",
+      "  msaada             - Onyesha amri hizi",
+      "  hali               - Angalia hali ya session na maendeleo yako",
+      "  chunguza [hoja]    - Tuma uchunguzi kwenye labu ya sasa",
+      "  futa               - Safisha skrini ya terminal"
     ].join("\n"), "#fde047");
     return;
   }
@@ -364,21 +397,21 @@ document.getElementById("termForm").addEventListener("submit", async (e) => {
 
   if (cmd === "hali" || cmd === "status") {
     const s = await apiReq("/api/v1/lab/session", "GET");
-    writeTerm("Hali (" + s.status + "): " + JSON.stringify(s.data.user || s.data), "#86efac");
+    writeTerm(`[${s.status}] ` + JSON.stringify(s.data.workspace || s.data, null, 2), "#86efac");
     return;
   }
 
   if (cmd === "chunguza" || cmd === "probe") {
-    const hoja = parts.slice(1).join(" ") || "muhtasari";
+    const hoja = parts.slice(1).join(" ") || "muundo";
     if (currentLab === "1") {
-      const r = await apiReq("/api/v1/ctf/critical", "POST", { context: hoja }, { "X-Lab-Scope": hoja });
-      writeTerm(`[${r.status}] ` + JSON.stringify(r.data), r.status === 200 ? "#86efac" : "#fca5a5");
+      const r = await apiReq("/api/v1/ctf/critical", "POST", { query: hoja });
+      writeTerm(`[${r.status}] ` + JSON.stringify(r.data, null, 2), r.status === 200 ? "#86efac" : "#fca5a5");
     } else if (currentLab === "2") {
       const r = await apiReq("/api/v1/ctf/org", "POST", { action: "READ", target_id: hoja });
-      writeTerm(`[${r.status}] ` + JSON.stringify(r.data), r.status === 200 ? "#86efac" : "#fca5a5");
+      writeTerm(`[${r.status}] ` + JSON.stringify(r.data, null, 2), r.status === 200 ? "#86efac" : "#fca5a5");
     } else {
       const r = await apiReq("/api/v1/ctf/pipeline", "POST", { action: "ADVANCE" });
-      writeTerm(`[${r.status}] ` + JSON.stringify(r.data), r.status === 200 ? "#86efac" : "#fca5a5");
+      writeTerm(`[${r.status}] ` + JSON.stringify(r.data, null, 2), r.status === 200 ? "#86efac" : "#fca5a5");
     }
     return;
   }
@@ -403,8 +436,15 @@ async function loadAdmin() {
   const res = await apiReq(`/api/v1/admin/dashboard?ip=${ip}`, "GET");
   if (res.status === 200) {
     const d = res.data;
+    const students = d.students || [];
+    const logs = d.logs || [];
+    const findings = d.findings || [];
     document.getElementById("adminSummary").textContent =
-      `Wanafunzi: ${(d.students || []).length} | Logs: ${(d.logs || []).length} | Ripoti: ${(d.findings || []).length}`;
+      `Wanafunzi: ${students.length} | Logs: ${logs.length} | Ripoti: ${findings.length}`;
+    document.getElementById("adminDetails").textContent =
+      "WANAFUNZI:\n" + JSON.stringify(students, null, 2) +
+      "\n\nRIPOTI:\n" + JSON.stringify(findings, null, 2) +
+      "\n\nLOGS ZA KARIBUNI:\n" + JSON.stringify(logs.slice(0, 10), null, 2);
   }
 }
 

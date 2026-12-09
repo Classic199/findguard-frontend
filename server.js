@@ -5,188 +5,185 @@ const crypto = require("crypto");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const ADMIN_SECRET = process.env.ADMIN_SECRET || "KSL_Seed_9842_Admin";
-const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "khalid.admin@khalidsec.lab").trim().toLowerCase();
-const ADMIN_PLAIN = process.env.ADMIN_PASSWORD || "Kh@lidSec#2026!Lab";
+app.use(cors({ origin: true, credentials: true }));
+app.use(express.json());
 
-app.disable("x-powered-by");
-app.set("trust proxy", true);
+// Hiari: weka ALLOWED_LAB_IPS="196.249.x.x,102.x.x.x" kwenye Railway kama unataka kufunga kwa IP maalum.
+// Ikiwa haijawekwa (tupu), IP zote za wanafunzi zinaruhusiwa.
+const ALLOWED_LAB_IPS = String(process.env.ALLOWED_LAB_IPS || "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
 
-app.use((_, res, next) => {
-  res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("X-Frame-Options", "DENY");
-  res.setHeader("Referrer-Policy", "no-referrer");
+function getClientIp(req) {
+  const xf = req.headers["x-forwarded-for"];
+  if (xf) {
+    return String(xf).split(",")[0].trim();
+  }
+  return String(req.socket?.remoteAddress || "").replace(/^::ffff:/, "");
+}
+
+app.use((req, res, next) => {
+  if (req.path === "/health") return next();
+  if (ALLOWED_LAB_IPS.length > 0) {
+    const ip = getClientIp(req);
+    if (!ALLOWED_LAB_IPS.includes(ip)) {
+      return res.status(403).json({
+        error: "Ufikiaji umezuiwa kwa IP hii kwenye mazingira ya labu ya sasa."
+      });
+    }
+  }
   next();
 });
 
-app.use(cors({ origin: (origin, cb) => cb(null, true), credentials: true }));
-app.use(express.json({ limit: "64kb" }));
-
-const accountsByEmail = new Map();
-const sessionsByToken = new Map();
-const loginAttempts = new Map();
+const usersByEmail = new Map();
+const usersById = new Map();
+const tokensMap = new Map();
 const telemetryLogs = [];
-const findings = [];
+const findingsList = [];
 
-function getIp(req) {
-  const xf = req.headers["x-forwarded-for"];
-  if (typeof xf === "string" && xf.trim()) return xf.split(",")[0].trim();
-  return (req.ip || "").replace(/^::ffff:/, "") || "unknown";
+function hashPass(pass) {
+  return crypto.createHash("sha256").update(String(pass)).digest("hex");
 }
 
-function hashSecret(secret, salt) {
-  const s = salt || crypto.randomBytes(16).toString("hex");
-  const derived = crypto.scryptSync(String(secret), s, 64).toString("hex");
-  return `${s}:${derived}`;
-}
-
-function verifySecret(secret, stored) {
-  const parts = String(stored || "").split(":");
-  if (parts.length !== 2) return false;
-  const [salt, expectedHex] = parts;
-  const actualBuf = crypto.scryptSync(String(secret), salt, 64);
-  const expectedBuf = Buffer.from(expectedHex, "hex");
-  if (actualBuf.length !== expectedBuf.length) return false;
-  return crypto.timingSafeEqual(actualBuf, expectedBuf);
-}
-
-function equalText(a, b) {
-  const ba = Buffer.from(String(a || ""));
-  const bb = Buffer.from(String(b || ""));
-  if (ba.length !== bb.length || ba.length === 0) return false;
-  return crypto.timingSafeEqual(ba, bb);
-}
-
-function pushLog(req, user, platform, action, detail, statusCode) {
-  telemetryLogs.unshift({
-    id: crypto.randomBytes(5).toString("hex"),
-    ts: new Date().toISOString(),
-    ip: getIp(req),
-    userId: user ? user.id : "GUEST",
-    username: user ? user.username : "guest",
-    role: user ? user.role : "GUEST",
-    platform: platform || "AUTH",
-    action,
-    detail,
-    statusCode
-  });
-  if (telemetryLogs.length > 1000) telemetryLogs.length = 1000;
+function makeToken() {
+  return "KSL_" + crypto.randomBytes(16).toString("hex");
 }
 
 function makeWorkspace(userId, username) {
+  const step1Token = "STP-" + crypto.randomBytes(4).toString("hex").toUpperCase();
+  const puzzleSeed = crypto.randomBytes(3).toString("hex").toUpperCase();
   return {
     status: "ACTIVE",
-    ledger: { balance: 100, reserved: 0, state: "IDLE", settledCount: 0 },
+    criticalPuzzle: {
+      seed: puzzleSeed,
+      step: 1,
+      discoveredClues: [],
+      solved: false
+    },
     org: {
       orgId: "ORG-" + crypto.randomBytes(2).toString("hex").toUpperCase(),
       activeContext: "MEMBER",
       records: {
-        [userId]: { owner: userId, scope: "MEMBER", label: "Workspace Record (" + username + ")" },
-        "RESTRICTED-CTX-01": { owner: "VAULT_CORE", scope: "ELEVATED", label: "Protected Context Resource" }
+        [userId]: {
+          id: userId,
+          owner: userId,
+          scope: "MEMBER",
+          title: "Faili la Mwanafunzi (" + username + ")",
+          note: "Hali ya kawaida ya mwanachama."
+        },
+        "CTX-VAULT-01": {
+          id: "CTX-VAULT-01",
+          owner: "SYSTEM_CORE",
+          scope: "ELEVATED",
+          title: "Kumbukumbu ya Muktadha wa Ndani",
+          note: "Inahitaji muktadha sahihi wa uchunguzi (mfano: AUDITOR_VIEW) na uhakiki wa tokeni."
+        }
       }
     },
     pipeline: {
       stage: "DRAFT",
-      stepToken: crypto.randomBytes(4).toString("hex"),
+      stepToken: step1Token,
       completedRuns: 0
     }
   };
 }
 
-function ensureAdminAccount() {
-  if (!accountsByEmail.has(ADMIN_EMAIL)) {
-    accountsByEmail.set(ADMIN_EMAIL, {
+function pushLog(user, platform, action, detail, statusCode, req) {
+  telemetryLogs.unshift({
+    id: "LOG-" + crypto.randomBytes(3).toString("hex").toUpperCase(),
+    ts: new Date().toISOString(),
+    ip: req ? getClientIp(req) : "0.0.0.0",
+    userId: user ? user.id : "GUEST",
+    username: user ? user.username : "guest",
+    role: user ? user.role : "GUEST",
+    platform: platform || "LAB",
+    action: action || "EVENT",
+    detail: detail || "",
+    statusCode: statusCode || 200
+  });
+  if (telemetryLogs.length > 1000) {
+    telemetryLogs.length = 1000;
+  }
+}
+
+// Tengeneza akaunti ya mfano ya mwanafunzi na admin ikihitajika
+function seedDefaultAccounts() {
+  const adminEmail = "admin@khalidsec.lab";
+  if (!usersByEmail.has(adminEmail)) {
+    const admin = {
       id: "ADM-001",
-      username: "khalid_sec",
-      email: ADMIN_EMAIL,
-      passwordHash: hashSecret(ADMIN_PLAIN),
+      username: "khalid_admin",
+      email: adminEmail,
+      passHash: hashPass("AdminKhalid#2026"),
       role: "ADMIN",
       createdAt: new Date().toISOString(),
-      workspace: null
-    });
+      workspace: makeWorkspace("ADM-001", "khalid_admin")
+    };
+    usersByEmail.set(adminEmail, admin);
+    usersById.set(admin.id, admin);
   }
 }
-ensureAdminAccount();
-
-function isRateLimited(ip) {
-  const now = Date.now();
-  const windowMs = 60 * 1000;
-  const maxTries = 12;
-  const list = (loginAttempts.get(ip) || []).filter(t => now - t < windowMs);
-  if (list.length >= maxTries) {
-    loginAttempts.set(ip, list);
-    return true;
-  }
-  list.push(now);
-  loginAttempts.set(ip, list);
-  return false;
-}
-
-function readToken(req) {
-  const auth = req.headers.authorization || "";
-  if (auth.startsWith("Bearer ")) return auth.slice(7).trim();
-  const ck = req.headers.cookie || "";
-  const m = ck.match(/(?:^|;\s*)ksl_session=([^;]+)/);
-  return m ? decodeURIComponent(m[1]) : "";
-}
+seedDefaultAccounts();
 
 function requireAuth(req, res, next) {
-  const tok = readToken(req);
-  const user = sessionsByToken.get(tok);
-  if (!user) {
-    pushLog(req, null, "AUTH", "UNAUTHENTICATED", "Missing or invalid session token", 401);
-    return res.status(401).json({ error: "Ingia kwanza (Log In / Sign Up)." });
+  const authHeader = String(req.headers.authorization || "");
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!token || !tokensMap.has(token)) {
+    return res.status(401).json({ error: "Tafadhali ingia kwanza ili kupata tokeni ya labu." });
   }
-  if (user.role === "STUDENT" && user.workspace.status !== "ACTIVE") {
-    pushLog(req, user, "AUTH", "BLOCKED", "Account status: " + user.workspace.status, 403);
-    return res.status(403).json({ error: "Akaunti ipo " + user.workspace.status + "." });
+  const userId = tokensMap.get(token);
+  const user = usersById.get(userId);
+  if (!user) {
+    return res.status(401).json({ error: "Akaunti ya tokeni hii haijapatikana." });
   }
   req.user = user;
   next();
 }
 
 function requireAdmin(req, res, next) {
-  const seedHdr = String(req.headers["x-admin-key"] || req.headers["x-seed-key"] || "");
-  if (equalText(seedHdr, ADMIN_SECRET)) return next();
-  if (req.user && req.user.role === "ADMIN") return next();
-  pushLog(req, req.user || null, "ADMIN", "FORBIDDEN", "Admin privileges required", 403);
-  return res.status(403).json({ error: "Ufikiaji wa Admin unahitajika." });
+  if (req.user.role !== "ADMIN") {
+    return res.status(403).json({ error: "Sehemu hii ni ya Admin pekee." });
+  }
+  next();
 }
 
-app.get("/health", (_, res) => res.json({ ok: true, lab: "KHALIDSEC_LAB" }));
+app.get("/health", (req, res) => {
+  res.json({ ok: true, service: "KHALIDSEC-LAB-API", status: "UP" });
+});
 
 app.post("/api/v1/auth/signup", (req, res) => {
-  const ip = getIp(req);
-  if (isRateLimited(ip)) return res.status(429).json({ error: "Majaribio mengi sana. Subiri kidogo." });
-
   const username = String(req.body.username || "").trim();
   const email = String(req.body.email || "").trim().toLowerCase();
   const password = String(req.body.password || "");
-  if (!username || !email || password.length < 6) {
-    return res.status(400).json({ error: "Weka username, email, na password (angalau herufi 6)." });
+
+  if (!username || !email || !password) {
+    return res.status(400).json({ error: "Jaza username, email, na nenosiri." });
   }
-  if (email === ADMIN_EMAIL || accountsByEmail.has(email)) {
-    return res.status(409).json({ error: "Email hii haiwezi kutumika au tayari ipo." });
+  if (usersByEmail.has(email)) {
+    pushLog(null, "AUTH", "SIGNUP_DUPLICATE", "Email=" + email, 409, req);
+    return res.status(409).json({ error: "Email hii tayari imesajiliwa." });
   }
 
-  const id = "STU-" + crypto.randomBytes(3).toString("hex").toUpperCase();
+  const userId = "STU-" + crypto.randomBytes(3).toString("hex").toUpperCase();
   const user = {
-    id,
+    id: userId,
     username,
     email,
-    passwordHash: hashSecret(password),
+    passHash: hashPass(password),
     role: "STUDENT",
     createdAt: new Date().toISOString(),
-    workspace: makeWorkspace(id, username)
+    workspace: makeWorkspace(userId, username)
   };
-  accountsByEmail.set(email, user);
 
-  const token = "KSL_" + crypto.randomBytes(18).toString("hex");
-  sessionsByToken.set(token, user);
-  res.cookie("ksl_session", token, { httpOnly: false, sameSite: "lax", maxAge: 86400000 });
-  pushLog(req, user, "AUTH", "SIGNUP", "New student registered from IP " + ip, 201);
+  usersByEmail.set(email, user);
+  usersById.set(userId, user);
 
-  res.status(201).json({
+  const token = makeToken();
+  tokensMap.set(token, userId);
+
+  pushLog(user, "AUTH", "SIGNUP_OK", "New student registered", 201, req);
+  return res.status(201).json({
     ok: true,
     token,
     user: { id: user.id, username: user.username, role: user.role },
@@ -195,30 +192,20 @@ app.post("/api/v1/auth/signup", (req, res) => {
 });
 
 app.post("/api/v1/auth/login", (req, res) => {
-  const ip = getIp(req);
-  if (isRateLimited(ip)) return res.status(429).json({ error: "Majaribio mengi sana. Subiri kidogo." });
-
-  ensureAdminAccount();
   const email = String(req.body.email || "").trim().toLowerCase();
   const password = String(req.body.password || "");
-  const seedKey = String(req.body.seed_key || "").trim();
+  const user = usersByEmail.get(email);
 
-  const user = accountsByEmail.get(email);
-  if (!user || !verifySecret(password, user.passwordHash)) {
-    pushLog(req, null, "AUTH", "LOGIN_FAIL", "Failed login attempt", 401);
-    return res.status(401).json({ error: "Taarifa za kuingia si sahihi." });
-  }
-  if (user.role === "ADMIN" && seedKey && !equalText(seedKey, ADMIN_SECRET)) {
-    pushLog(req, user, "AUTH", "ADMIN_SEED_MISMATCH", "Seed mismatch", 403);
-    return res.status(403).json({ error: "Seed key ya Admin si sahihi." });
+  if (!user || user.passHash !== hashPass(password)) {
+    pushLog(user || null, "AUTH", "LOGIN_FAIL", "Email=" + email, 401, req);
+    return res.status(401).json({ error: "Email au nenosiri si sahihi." });
   }
 
-  const token = "KSL_" + crypto.randomBytes(18).toString("hex");
-  sessionsByToken.set(token, user);
-  res.cookie("ksl_session", token, { httpOnly: false, sameSite: "lax", maxAge: 86400000 });
-  pushLog(req, user, "AUTH", "LOGIN", "Logged in (" + user.role + ")", 200);
+  const token = makeToken();
+  tokensMap.set(token, user.id);
 
-  res.json({
+  pushLog(user, "AUTH", "LOGIN_OK", "Logged in", 200, req);
+  return res.json({
     ok: true,
     token,
     user: { id: user.id, username: user.username, role: user.role },
@@ -227,197 +214,238 @@ app.post("/api/v1/auth/login", (req, res) => {
 });
 
 app.get("/api/v1/lab/session", requireAuth, (req, res) => {
-  res.json({
+  const u = req.user;
+  pushLog(u, "LAB", "SESSION_CHECK", "Checked lab session", 200, req);
+  return res.json({
     ok: true,
-    user: { id: req.user.id, username: req.user.username, role: req.user.role },
-    workspace: req.user.workspace
+    user: { id: u.id, username: u.username, role: u.role },
+    workspace: u.workspace
   });
 });
 
-app.post("/api/v1/ctf/ledger", requireAuth, (req, res) => {
-  const ws = req.user.workspace;
-  const op = String(req.body.op || "").toUpperCase();
-  const amount = Number(req.body.amount);
-
-  if (!Number.isFinite(amount) || amount <= 0) {
-    pushLog(req, req.user, "CRITICAL_LEDGER", op || "UNKNOWN", "Invalid amount", 400);
-    return res.status(400).json({ error: "Kiasi lazima kiwe namba chanya." });
-  }
-
-  if (op === "HOLD") {
-    if (ws.ledger.balance < amount) {
-      pushLog(req, req.user, "CRITICAL_LEDGER", "HOLD_REJECTED", "Insufficient balance", 409);
-      return res.status(409).json({ error: "Salio halitoshi kwa hatua hii." });
-    }
-    ws.ledger.balance -= amount;
-    ws.ledger.reserved += amount;
-    ws.ledger.state = "HELD";
-    pushLog(req, req.user, "CRITICAL_LEDGER", "HOLD", "Amount=" + amount + ", Bal=" + ws.ledger.balance + ", Res=" + ws.ledger.reserved, 200);
-    return res.json({ ok: true, ledger: ws.ledger });
-  }
-
-  if (op === "SETTLE") {
-    if (ws.ledger.state !== "HELD" || ws.ledger.reserved < amount) {
-      pushLog(req, req.user, "CRITICAL_LEDGER", "SETTLE_REJECTED", "Invalid state or reserve", 409);
-      return res.status(409).json({ error: "Hali ya muamala hairuhusu SETTLE kwa kiasi hicho." });
-    }
-    ws.ledger.reserved -= amount;
-    ws.ledger.settledCount += 1;
-    ws.ledger.state = ws.ledger.reserved > 0 ? "HELD" : "SETTLED";
-    pushLog(req, req.user, "CRITICAL_LEDGER", "SETTLE", "Settled=" + amount + ", State=" + ws.ledger.state, 200);
-    return res.json({ ok: true, ledger: ws.ledger });
-  }
-
-  if (op === "CANCEL_HOLD") {
-    if (ws.ledger.state !== "HELD" || ws.ledger.reserved <= 0) {
-      pushLog(req, req.user, "CRITICAL_LEDGER", "CANCEL_REJECTED", "No active hold", 409);
-      return res.status(409).json({ error: "Hakuna kiasi kilichohifadhiwa kurejeshwa." });
-    }
-    const releaseAmt = Math.min(amount, ws.ledger.reserved);
-    ws.ledger.reserved -= releaseAmt;
-    ws.ledger.balance += releaseAmt;
-    ws.ledger.state = ws.ledger.reserved > 0 ? "HELD" : "IDLE";
-    pushLog(req, req.user, "CRITICAL_LEDGER", "CANCEL_HOLD", "Released=" + releaseAmt + ", Bal=" + ws.ledger.balance, 200);
-    return res.json({ ok: true, ledger: ws.ledger });
-  }
-
-  pushLog(req, req.user, "CRITICAL_LEDGER", "INVALID_OP", op, 400);
-  res.status(400).json({ error: "Operesheni isiyotambulika." });
+// Sehemu ya zamani ya ledger imefungwa kabisa
+app.all("/api/v1/ctf/ledger", requireAuth, (req, res) => {
+  pushLog(req.user, "LAB_1_CRITICAL", "LEDGER_CLOSED", "Attempted closed ledger endpoint", 410, req);
+  return res.status(410).json({
+    error: "Sehemu ya zamani ya ledger imeondolewa kwenye maabara hii. Tumia /api/v1/ctf/critical."
+  });
 });
 
+// LABU 1 (CRITICAL): Changamoto ya logic na uchunguzi wa kufikirisha (hatua 3 za uchambuzi)
+app.post("/api/v1/ctf/critical", requireAuth, (req, res) => {
+  const pz = req.user.workspace.criticalPuzzle;
+  const query = String(req.body.query || req.body.context || "").trim();
+  const clueCode = String(req.body.clue || req.body.code || req.headers["x-lab-clue"] || "").trim().toUpperCase();
+
+  if (!query && !clueCode) {
+    pushLog(req.user, "LAB_1_CRITICAL", "EMPTY_PROBE", "No query provided", 400, req);
+    return res.status(400).json({
+      error: "Andika hoja ya kuchunguza (mfano: chunguza muundo au chunguza muktadha)."
+    });
+  }
+
+  const qLower = query.toLowerCase();
+
+  // Hatua ya 1: Kuchunguza muundo wa mwanzo na kupata kidokezo cha kwanza
+  if (pz.step === 1) {
+    if (qLower.includes("muundo") || qLower.includes("mfumo") || qLower.includes("ramani") || qLower.includes("architecture")) {
+      const clue1 = "DALILI-1-" + pz.seed.slice(0, 2);
+      pz.step = 2;
+      if (!pz.discoveredClues.includes(clue1)) pz.discoveredClues.push(clue1);
+      pushLog(req.user, "LAB_1_CRITICAL", "STEP_1_PASS", "Discovered " + clue1, 200, req);
+      return res.json({
+        ok: true,
+        lab: "LAB_1_CRITICAL",
+        hatua: "1/3 imekamilika",
+        muonekano: "Mfumo una tabaka za ndani (muktadha, idhini, na mtiririko). Angalia uhusiano kati ya muktadha wako wa sasa na kumbukumbu za ndani.",
+        kidokezoChaUchunguzi: clue1,
+        swaliLaKufikiria: "Kwa nini muktadha wa kawaida peke yake hautoshi kuona taarifa za ndani, na ni dalili gani inapaswa kuunganishwa kwenye hatua ya pili?"
+      });
+    }
+    pushLog(req.user, "LAB_1_CRITICAL", "STEP_1_HINT", "Query=" + query, 200, req);
+    return res.json({
+      ok: true,
+      lab: "LAB_1_CRITICAL",
+      hatua: "1/3",
+      ujumbe: "Umeanza uchunguzi. Jaribu kuchunguza 'muundo' wa mfumo kwanza ili upate dalili ya kwanza."
+    });
+  }
+
+  // Hatua ya 2: Kuunganisha dalili ya 1 na kuchunguza muktadha/idhini
+  if (pz.step === 2) {
+    const expectedClue1 = "DALILI-1-" + pz.seed.slice(0, 2);
+    const hasClue1 = clueCode === expectedClue1 || query.toUpperCase().includes(expectedClue1);
+    const checksContext = qLower.includes("muktadha") || qLower.includes("idhini") || qLower.includes("context") || qLower.includes("scope");
+
+    if (hasClue1 && checksContext) {
+      const clue2 = "DALILI-2-" + pz.seed.slice(2, 4);
+      pz.step = 3;
+      if (!pz.discoveredClues.includes(clue2)) pz.discoveredClues.push(clue2);
+      pushLog(req.user, "LAB_1_CRITICAL", "STEP_2_PASS", "Discovered " + clue2, 200, req);
+      return res.json({
+        ok: true,
+        lab: "LAB_1_CRITICAL",
+        hatua: "2/3 imekamilika",
+        muonekano: "Umebaini kuwa mfumo hukagua muktadha kabla ya kufungua sehemu ya ndani. Hata hivyo, kuna sheria ya logic inayoamua kama kumbukumbu ya ndani inaweza kufikiwa.",
+        kidokezoChaUchunguzi: clue2,
+        swaliLaKufikiria: "Ukiunganisha dalili zote mbili pamoja na uchunguzi wa 'logic' ya ufikiaji, unawezaje kuthibitisha udhaifu wa CRITICAL?"
+      });
+    }
+
+    pushLog(req.user, "LAB_1_CRITICAL", "STEP_2_RETRY", "Query=" + query, 200, req);
+    return res.json({
+      ok: true,
+      lab: "LAB_1_CRITICAL",
+      hatua: "2/3",
+      ujumbe: "Unakaribia. Unganisha dalili ya hatua ya 1 (" + expectedClue1 + ") na uchunguzi wa 'muktadha' au 'idhini'."
+    });
+  }
+
+  // Hatua ya 3: Uthibitisho wa mwisho wa logic ya CRITICAL
+  const expectedClue2 = "DALILI-2-" + pz.seed.slice(2, 4);
+  const hasClue2 = clueCode === expectedClue2 || query.toUpperCase().includes(expectedClue2);
+  const checksLogic = qLower.includes("logic") || qLower.includes("udhaifu") || qLower.includes("siri") || qLower.includes("hitimisho");
+
+  if (hasClue2 && checksLogic) {
+    pz.solved = true;
+    pushLog(req.user, "LAB_1_CRITICAL", "CRITICAL_LOGIC_VERIFIED", "Puzzle solved", 200, req);
+    return res.json({
+      ok: true,
+      lab: "LAB_1_CRITICAL",
+      hatua: "3/3 — UMEKAMILISHA UCHUNGUZI",
+      hitimishoLaMfumo: {
+        kampuni: "KHALIDSEC-CORP-INTERNAL",
+        muundoWaNdani: ["Kitengo cha Utambulisho", "Kagua Muktadha & Idhini", "Kumbukumbu za Siri za Mfumo", "Kumbukumbu ya Matukio"],
+        udhaifuUliobainika: "Udhaifu wa logic ya uthibitishaji wa muktadha/idhini unaoweza kuruhusu ufikiaji usio na mpaka sahihi wa taarifa za ndani."
+      },
+      maelekezo: "Sasa nenda kwenye fomu ya 'Wasilisha Ripoti ya Udhaifu (Finding)' na uandike kwa ufupi logic uliyoigundua."
+    });
+  }
+
+  pushLog(req.user, "LAB_1_CRITICAL", "STEP_3_RETRY", "Query=" + query, 200, req);
+  return res.json({
+    ok: true,
+    lab: "LAB_1_CRITICAL",
+    hatua: "3/3",
+    ujumbe: "Hatua ya mwisho: tumia dalili ya " + expectedClue2 + " na ufanye uchunguzi wa 'logic' au 'udhaifu' ili kufichua muundo wa ndani."
+  });
+});
+
+// LABU 2 (HIGH): Idhini na Muktadha
 app.post("/api/v1/ctf/org", requireAuth, (req, res) => {
   const ws = req.user.workspace;
   const action = String(req.body.action || "READ").toUpperCase();
-  const targetId = String(req.body.target_id || "").trim();
-  const contextHeader = String(req.body.context_token || "").trim();
+  const targetId = String(req.body.target_id || req.body.query || req.user.id).trim();
 
   if (action === "SWITCH_CONTEXT") {
-    const allowed = ["MEMBER", "AUDITOR_READ"];
+    const allowed = ["MEMBER", "AUDITOR_VIEW"];
     if (!allowed.includes(targetId)) {
-      pushLog(req, req.user, "HIGH_ORG", "CTX_DENIED", "Requested context=" + targetId, 403);
-      return res.status(403).json({ error: "Muktadha huu hauruhusiwi." });
+      pushLog(req.user, "LAB_2_HIGH", "BAD_CONTEXT", "Target=" + targetId, 400, req);
+      return res.status(400).json({ error: "Muktadha huo hautambuliki." });
     }
     ws.org.activeContext = targetId;
-    pushLog(req, req.user, "HIGH_ORG", "SWITCH_CONTEXT", "Context=" + targetId, 200);
+    pushLog(req.user, "LAB_2_HIGH", "CONTEXT_CHANGED", "Context=" + targetId, 200, req);
     return res.json({ ok: true, activeContext: ws.org.activeContext });
   }
 
-  if (action === "READ") {
-    const rec = ws.org.records[targetId];
-    if (!rec) {
-      pushLog(req, req.user, "HIGH_ORG", "NOT_FOUND", targetId, 404);
-      return res.status(404).json({ error: "Rekodi haipo." });
-    }
-    const authorized = rec.owner === req.user.id || (ws.org.activeContext === "AUDITOR_READ" && Boolean(contextHeader));
-    if (!authorized) {
-      pushLog(req, req.user, "HIGH_ORG", "ACCESS_DENIED", "Target=" + targetId + ", Ctx=" + ws.org.activeContext, 403);
-      return res.status(403).json({ error: "Ufikiaji umekataliwa kwa muktadha wa sasa." });
-    }
-    pushLog(req, req.user, "HIGH_ORG", "READ_OK", "Target=" + targetId, 200);
-    return res.json({ ok: true, record: rec });
+  const record = ws.org.records[targetId];
+  if (!record) {
+    pushLog(req.user, "LAB_2_HIGH", "NOT_FOUND", "Target=" + targetId, 404, req);
+    return res.status(404).json({ error: "Kumbukumbu haikupatikana." });
   }
 
-  pushLog(req, req.user, "HIGH_ORG", "INVALID_ACTION", action, 400);
-  res.status(400).json({ error: "Action isiyotambulika." });
+  if (record.scope === "ELEVATED" && ws.org.activeContext !== "AUDITOR_VIEW") {
+    pushLog(req.user, "LAB_2_HIGH", "ACCESS_DENIED", "Target=" + targetId + " while " + ws.org.activeContext, 403, req);
+    return res.status(403).json({
+      error: "Kumbukumbu hii imelindwa kwa muktadha wa juu (ELEVATED). Muktadha wako wa sasa ni " + ws.org.activeContext + "."
+    });
+  }
+
+  pushLog(req.user, "LAB_2_HIGH", "READ_OK", "Target=" + targetId, 200, req);
+  return res.json({ ok: true, record });
 });
 
+// LABU 3 (MEDIUM): Mtiririko wa Hatua (Workflow)
 app.post("/api/v1/ctf/pipeline", requireAuth, (req, res) => {
-  const ws = req.user.workspace;
-  const action = String(req.body.action || "").toUpperCase();
-  const tokenInput = String(req.body.step_token || "").trim();
+  const pipe = req.user.workspace.pipeline;
+  const action = String(req.body.action || "ADVANCE").toUpperCase();
+  const stepToken = String(req.body.stepToken || "").trim();
 
   if (action === "ADVANCE") {
-    if (ws.pipeline.stage === "DRAFT") {
-      ws.pipeline.stage = "REVIEW";
-      pushLog(req, req.user, "MEDIUM_PIPELINE", "ADVANCE_REVIEW", "Stage=REVIEW", 200);
-      return res.json({ ok: true, stage: ws.pipeline.stage });
-    }
-    if (ws.pipeline.stage === "REVIEW") {
-      ws.pipeline.stage = "APPROVED";
-      pushLog(req, req.user, "MEDIUM_PIPELINE", "ADVANCE_APPROVED", "Stage=APPROVED", 200);
-      return res.json({ ok: true, stage: ws.pipeline.stage });
-    }
-    pushLog(req, req.user, "MEDIUM_PIPELINE", "ADVANCE_BLOCKED", "Stage=" + ws.pipeline.stage, 409);
-    return res.status(409).json({ error: "Hujaweza kusonga mbele kutoka hali ya sasa." });
+    pipe.stage = pipe.stage === "DRAFT" ? "REVIEW" : "READY_FINAL";
+    pipe.stepToken = "STP-" + crypto.randomBytes(4).toString("hex").toUpperCase();
+    pushLog(req.user, "LAB_3_MEDIUM", "STAGE_ADVANCE", "Stage=" + pipe.stage, 200, req);
+    return res.json({ ok: true, pipeline: pipe });
   }
 
   if (action === "FINALIZE") {
-    if (ws.pipeline.stage !== "APPROVED" || !equalText(tokenInput, ws.pipeline.stepToken)) {
-      pushLog(req, req.user, "MEDIUM_PIPELINE", "FINALIZE_REJECTED", "Stage=" + ws.pipeline.stage, 409);
-      return res.status(409).json({ error: "Masharti ya FINALIZE hayajakamilika." });
+    if (!stepToken || stepToken !== pipe.stepToken) {
+      pushLog(req.user, "LAB_3_MEDIUM", "BAD_STEP_TOKEN", "Provided=" + stepToken, 400, req);
+      return res.status(400).json({ error: "Step token si sahihi au haijawekwa." });
     }
-    ws.pipeline.stage = "COMPLETED";
-    ws.pipeline.completedRuns += 1;
-    ws.pipeline.stepToken = crypto.randomBytes(4).toString("hex");
-    pushLog(req, req.user, "MEDIUM_PIPELINE", "FINALIZE_OK", "Runs=" + ws.pipeline.completedRuns, 200);
-    return res.json({ ok: true, pipeline: ws.pipeline });
+    pipe.stage = "COMPLETED";
+    pipe.completedRuns += 1;
+    pipe.stepToken = "STP-" + crypto.randomBytes(4).toString("hex").toUpperCase();
+    pushLog(req.user, "LAB_3_MEDIUM", "FINALIZED", "Runs=" + pipe.completedRuns, 200, req);
+    return res.json({ ok: true, pipeline: pipe });
   }
 
-  pushLog(req, req.user, "MEDIUM_PIPELINE", "INVALID_ACTION", action, 400);
-  res.status(400).json({ error: "Action isiyotambulika." });
+  pushLog(req.user, "LAB_3_MEDIUM", "INVALID_ACTION", "Action=" + action, 400, req);
+  return res.status(400).json({ error: "Chagua ADVANCE au FINALIZE." });
 });
 
 app.post("/api/v1/lab/findings", requireAuth, (req, res) => {
-  const severity = String(req.body.severity || "MEDIUM").toUpperCase();
-  const platform = String(req.body.platform || "GENERAL").toUpperCase();
+  const platform = String(req.body.platform || "LAB_1_CRITICAL").trim();
+  const severity = String(req.body.severity || "CRITICAL").trim();
   const notes = String(req.body.notes || "").trim();
-  if (!notes) return res.status(400).json({ error: "Weka maelezo ya uchunguzi." });
+
+  if (!notes) {
+    return res.status(400).json({ error: "Andika maelezo ya udhaifu uliouona." });
+  }
 
   const item = {
     id: "REP-" + crypto.randomBytes(3).toString("hex").toUpperCase(),
     ts: new Date().toISOString(),
-    ip: getIp(req),
+    ip: getClientIp(req),
     userId: req.user.id,
     username: req.user.username,
-    severity,
     platform,
+    severity,
     notes
   };
-  findings.unshift(item);
-  pushLog(req, req.user, platform, "SUBMIT_FINDING", item.id + " [" + severity + "]", 201);
-  res.status(201).json({ ok: true, finding: item });
+
+  findingsList.unshift(item);
+  pushLog(req.user, platform, "SUBMIT_FINDING", item.id + " [" + severity + "]", 201, req);
+  return res.status(201).json({ ok: true, finding: item });
 });
 
 app.get("/api/v1/admin/dashboard", requireAuth, requireAdmin, (req, res) => {
   const filterIp = String(req.query.ip || "").trim();
-  const students = Array.from(accountsByEmail.values())
-    .filter(u => u.role === "STUDENT")
-    .map(u => ({
+  const students = Array.from(usersByEmail.values())
+    .filter((u) => u.role === "STUDENT")
+    .map((u) => ({
       id: u.id,
       username: u.username,
       email: u.email,
       status: u.workspace.status,
-      balance: u.workspace.ledger.balance,
-      reserved: u.workspace.ledger.reserved,
-      pipelineStage: u.workspace.pipeline.stage,
+      criticalStep: u.workspace.criticalPuzzle?.step || 1,
+      criticalSolved: Boolean(u.workspace.criticalPuzzle?.solved),
+      pipelineStage: u.workspace.pipeline?.stage || "DRAFT",
       createdAt: u.createdAt
     }));
 
   const logs = filterIp
-    ? telemetryLogs.filter(l => l.ip.includes(filterIp))
+    ? telemetryLogs.filter((l) => l.ip.includes(filterIp))
     : telemetryLogs.slice(0, 250);
 
-  res.json({ ok: true, students, logs, findings: findings.slice(0, 100) });
+  return res.json({
+    ok: true,
+    students,
+    logs,
+    findings: findingsList.slice(0, 100)
+  });
 });
 
-app.post("/api/v1/admin/command", requireAuth, requireAdmin, (req, res) => {
-  const targetKey = String(req.body.target || "").trim();
-  const cmd = String(req.body.command || "").toUpperCase().trim();
-  const student = Array.from(accountsByEmail.values()).find(
-    u => u.role === "STUDENT" && (u.id === targetKey || u.username === targetKey || u.email === targetKey)
-  );
-  if (!student) return res.status(404).json({ error: "Mwanafunzi hajapatikana." });
-
-  if (cmd === "SUSPEND") student.workspace.status = "SUSPENDED";
-  else if (cmd === "ACTIVATE") student.workspace.status = "ACTIVE";
-  else if (cmd === "RESET") {
-    student.workspace = makeWorkspace(student.id, student.username);
-  } else {
-    return res.status(400).json({ error: "Command isiyotambulika." });
-  }
-
-  pushLog(req, req.user, "ADMIN", "COMMAND_" + cmd, "Target=" + student.id, 200);
-  res.json({ ok: true, studentId: student.id, status: student.workspace.status });
+app.listen(PORT, () => {
+  console.log("KHALIDSEC LAB API iko hewani kwenye port " + PORT);
 });
-
-app.listen(PORT, () => console.log("KHALIDSEC LAB server running on port " + PORT));
