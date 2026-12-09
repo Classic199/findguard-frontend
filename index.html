@@ -75,7 +75,6 @@
       background: linear-gradient(180deg, rgba(255,255,255,.03), transparent 35%);
       border-radius: inherit;
     }
-    /* Subtle flowing accent line on top of each card */
     .card::after {
       content: "";
       position: absolute;
@@ -209,7 +208,6 @@
     button:active { transform: translateY(1px) scale(.98); }
     button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-    /* Ripple effect elements */
     .ripple {
       position: absolute;
       border-radius: 50%;
@@ -718,10 +716,7 @@
           <h2>Kituo cha Uongozi cha Admin</h2>
           <div id="adminSummary" class="muted">Inapakia data...</div>
         </div>
-        <div class="row">
-          <button id="refreshAdminBtn" type="button">Sasisha Data</button>
-          <button id="resetAllBtn" class="danger" type="button">Anzisha Mwanzo Mzima</button>
-        </div>
+        <button id="refreshAdminBtn" type="button">Sasisha Data</button>
       </div>
 
       <input id="filterIpInput" style="margin-top:12px;" type="text" placeholder="Chuja logs kwa IP (mfano: 196.249.)" />
@@ -740,7 +735,6 @@
         <button id="btnSuspend" class="warn" type="button">Simamisha Labu (SUSPEND)</button>
         <button id="btnBlock" class="danger" type="button">Zuia / Block</button>
         <button id="btnReset" class="secondary" type="button">Anzisha Mwanzo (RESET)</button>
-        <button id="btnDeleteStudent" class="danger" type="button">Futa Mwanafunzi</button>
       </div>
 
       <form id="adminMsgForm" style="margin-top:14px;">
@@ -794,7 +788,7 @@ function setToken(t) {
 function logStream(label, obj) {
   const box = document.getElementById("streamBox");
   const time = new Date().toLocaleTimeString();
-  box.textContent = "[" + time + "] " + label + "\n" + JSON.stringify(obj, null, 2) + "\n\n" + box.textContent;
+  box.textContent = `[${time}] ${label}\n` + JSON.stringify(obj, null, 2) + "\n\n" + box.textContent;
 }
 function detectLineColor(text, fallbackColor) {
   const s = String(text || "");
@@ -842,11 +836,11 @@ async function apiReq(path, method = "GET", body = null, extraHeaders = {}) {
       body: body ? JSON.stringify(body) : undefined
     });
     const data = await res.json().catch(() => ({}));
-    logStream(method + " " + path + " -> " + res.status, data);
+    logStream(`${method} ${path} -> ${res.status}`, data);
     return { status: res.status, data };
   } catch (err) {
     const info = { error: err && err.message ? err.message : String(err), url: API + path };
-    logStream("NETWORK ERROR " + method + " " + path, info);
+    logStream(`NETWORK ERROR ${method} ${path}`, info);
     return { status: 0, data: info };
   }
 }
@@ -857,7 +851,7 @@ function renderStudentMessages(messages) {
     box.textContent = "Hakuna ujumbe bado.";
     return;
   }
-  box.textContent = messages.map(m => "[" + m.from + "] " + m.text).join("\n");
+  box.textContent = messages.map(m => `[${m.from}] ${m.text}`).join("\n");
 }
 
 function selectLab(labNum) {
@@ -869,7 +863,7 @@ function selectLab(labNum) {
   document.getElementById("labTitle").textContent = info.title;
   document.getElementById("labDesc").textContent = info.desc;
   document.getElementById("termLog").innerHTML = "";
-  writeTerm("Umeingia " + info.title + ". Andika 'msaada' kuanza uchunguzi.", "#4ade80");
+  writeTerm(`Umeingia ${info.title}. Andika 'msaada' kuanza uchunguzi.`, "#4ade80");
   document.getElementById("termInput").focus();
 }
 
@@ -899,31 +893,15 @@ async function refreshView() {
 
   const res = await apiReq("/api/v1/lab/session", "GET");
   if (res.status !== 200 || !res.data.user) {
-    if (res.status === 401 || res.status === 403) {
-      setToken("");
-      refreshView();
-      return;
-    }
-    try {
-      const payload = JSON.parse(atob(tok.split(".")[1] || tok));
-      res.data = {
-        user: {
-          id: payload.id || 1,
-          email: payload.email || "user@khalidsec.lab",
-          username: (payload.email || "user").split("@")[0],
-          role: payload.role || "USER"
-        },
-        workspace: { status: "ACTIVE", messages: [] }
-      };
-    } catch (_) {
-      return;
-    }
+    setToken("");
+    refreshView();
+    return;
   }
 
   const u = res.data.user;
   const ws = res.data.workspace || {};
   document.getElementById("sessionInfo").textContent =
-    "Akaunti: " + u.username + " (" + u.id + ") · Nafasi: " + u.role + " · Hali ya Labu: " + (ws.status || "ACTIVE");
+    `Akaunti: ${u.username} (${u.id}) · Nafasi: ${u.role} · Hali ya Labu: ${ws.status || "ACTIVE"}`;
   document.getElementById("topActions").classList.remove("hidden");
   document.getElementById("authCard").classList.add("hidden");
 
@@ -937,7 +915,7 @@ async function refreshView() {
     selectLab(currentLab);
     renderStudentMessages(ws.messages || []);
     (ws.messages || []).filter(m => m.senderRole === "ADMIN").forEach(m => {
-      writeTerm("[UJUMBE KUTOKA KWA ADMIN]: " + m.text, "#fde047");
+      writeTerm(`[UJUMBE KUTOKA KWA ADMIN]: ${m.text}`, "#fde047");
     });
   }
 }
@@ -1008,7 +986,7 @@ document.getElementById("termForm").addEventListener("submit", async (e) => {
         hatuaLabu3: s.data.workspace?.pipeline?.stage
       }, null, 2), "#86efac");
     } else {
-      writeTerm("[" + s.status + "] " + (s.data.error || "Hitilafu"), "#fca5a5");
+      writeTerm(`[${s.status}] ` + (s.data.error || "Hitilafu"), "#fca5a5");
     }
     return;
   }
@@ -1017,13 +995,13 @@ document.getElementById("termForm").addEventListener("submit", async (e) => {
     const hoja = parts.slice(1).join(" ") || "muundo";
     if (currentLab === "1") {
       const r = await apiReq("/api/v1/ctf/critical", "POST", { query: hoja });
-      writeTerm("[" + r.status + "] " + JSON.stringify(r.data, null, 2), r.status === 200 ? "#86efac" : "#fca5a5");
+      writeTerm(`[${r.status}] ` + JSON.stringify(r.data, null, 2), r.status === 200 ? "#86efac" : "#fca5a5");
     } else if (currentLab === "2") {
       const r = await apiReq("/api/v1/ctf/org", "POST", { action: "READ", target_id: hoja });
-      writeTerm("[" + r.status + "] " + JSON.stringify(r.data, null, 2), r.status === 200 ? "#86efac" : "#fca5a5");
+      writeTerm(`[${r.status}] ` + JSON.stringify(r.data, null, 2), r.status === 200 ? "#86efac" : "#fca5a5");
     } else {
       const r = await apiReq("/api/v1/ctf/pipeline", "POST", { action: "ADVANCE" });
-      writeTerm("[" + r.status + "] " + JSON.stringify(r.data, null, 2), r.status === 200 ? "#86efac" : "#fca5a5");
+      writeTerm(`[${r.status}] ` + JSON.stringify(r.data, null, 2), r.status === 200 ? "#86efac" : "#fca5a5");
     }
     return;
   }
@@ -1064,13 +1042,13 @@ function renderSelectedStudent() {
     return;
   }
   card.classList.remove("hidden");
-  document.getElementById("selStuTitle").textContent = "Mwanafunzi: " + stu.username + " (" + stu.id + ")";
+  document.getElementById("selStuTitle").textContent = `Mwanafunzi: ${stu.username} (${stu.id})`;
   document.getElementById("selStuMeta").textContent =
-    "Hali: " + stu.status + " | IP: " + stu.lastIp + " | Hatua Labu 1: " + stu.criticalStep + "/3 | Pipeline: " + stu.pipelineStage;
+    `Hali: ${stu.status} | IP: ${stu.lastIp} | Hatua Labu 1: ${stu.criticalStep}/3 | Pipeline: ${stu.pipelineStage}`;
 
   const stuLogs = adminData.logs.filter(l => l.userId === stu.id).slice(0, 15);
-  const msgsText = (stu.messages || []).map(m => "[" + m.from + "] " + m.text).join("\n") || "Hakuna ujumbe.";
-  const logsText = stuLogs.map(l => "[" + l.platform + "] " + l.action + " -> " + l.statusCode + " (" + l.detail + ")").join("\n") || "Hakuna logs bado.";
+  const msgsText = (stu.messages || []).map(m => `[${m.from}] ${m.text}`).join("\n") || "Hakuna ujumbe.";
+  const logsText = stuLogs.map(l => `[${l.platform}] ${l.action} -> ${l.statusCode} (${l.detail})`).join("\n") || "Hakuna logs bado.";
 
   document.getElementById("selStuActivity").textContent =
     "MAONGEZI / UJUMBE:\n" + msgsText + "\n\nSHUGHULI ZAKE (LOGS):\n" + logsText;
@@ -1079,21 +1057,22 @@ function renderSelectedStudent() {
 function renderAdmin() {
   const { students, logs, findings } = adminData;
   document.getElementById("adminSummary").textContent =
-    "Wanafunzi Walioingia: " + students.length + " | Logs: " + logs.length + " | Ripoti: " + findings.length;
+    `Wanafunzi Walioingia: ${students.length} | Logs: ${logs.length} | Ripoti: ${findings.length}`;
 
   const grid = document.getElementById("studentsList");
   grid.innerHTML = "";
   if (!students.length) {
-    grid.innerHTML = '<div class="muted">Hakuna mwanafunzi aliyeingia bado.</div>';
+    grid.innerHTML = `<div class="muted">Hakuna mwanafunzi aliyeingia bado.</div>`;
   } else {
     students.forEach((s) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "stu-card" + (s.id === selectedStudentId ? " selected" : "");
-      btn.innerHTML =
-        '<div><b>' + s.username + '</b> <span class="badge">' + s.status + '</span></div>' +
-        '<div class="muted">' + s.id + ' · IP: ' + s.lastIp + '</div>' +
-        '<div class="muted">Labu 1: Hatua ' + s.criticalStep + '/3 · ' + s.pipelineStage + '</div>';
+      btn.innerHTML = `
+        <div><b>${s.username}</b> <span class="badge">${s.status}</span></div>
+        <div class="muted">${s.id} · IP: ${s.lastIp}</div>
+        <div class="muted">Labu 1: Hatua ${s.criticalStep}/3 · ${s.pipelineStage}</div>
+      `;
       btn.addEventListener("click", () => {
         selectedStudentId = s.id;
         renderAdmin();
@@ -1104,8 +1083,8 @@ function renderAdmin() {
 
   renderSelectedStudent();
 
-  const findingsTxt = findings.map(f => "[" + f.severity + " · " + f.platform + "] " + f.username + " (" + f.id + "): " + f.notes).join("\n") || "Hakuna ripoti.";
-  const logsTxt = logs.slice(0, 12).map(l => l.ip + " | " + l.username + " | " + l.platform + " | " + l.action + " | " + l.statusCode).join("\n") || "Hakuna logs.";
+  const findingsTxt = findings.map(f => `[${f.severity} · ${f.platform}] ${f.username} (${f.id}): ${f.notes}`).join("\n") || "Hakuna ripoti.";
+  const logsTxt = logs.slice(0, 12).map(l => `${l.ip} | ${l.username} | ${l.platform} | ${l.action} | ${l.statusCode}`).join("\n") || "Hakuna logs.";
   document.getElementById("adminGlobalBox").textContent =
     "RIPOTI ZA WANAFUNZI:\n" + findingsTxt + "\n\nLOGS ZA KARIBUNI:\n" + logsTxt;
 }
@@ -1120,23 +1099,6 @@ document.getElementById("btnActivate").addEventListener("click", () => sendStude
 document.getElementById("btnSuspend").addEventListener("click", () => sendStudentAction("SUSPEND"));
 document.getElementById("btnBlock").addEventListener("click", () => sendStudentAction("BLOCK"));
 document.getElementById("btnReset").addEventListener("click", () => sendStudentAction("RESET"));
-
-document.getElementById("btnDeleteStudent").addEventListener("click", async () => {
-  if (!selectedStudentId) return;
-  const stu = adminData.students.find(s => s.id === selectedStudentId);
-  const label = stu ? stu.username + " (" + stu.id + ")" : selectedStudentId;
-  const ok = confirm("Una uhakika unataka kumfuta kabisa mwanafunzi " + label + "? Akitaka kuingia tena atapaswa kujisajili upya.");
-  if (!ok) return;
-
-  const res = await apiReq("/api/v1/admin/student/delete", "POST", { studentId: selectedStudentId });
-  if (res.status === 200) {
-    selectedStudentId = "";
-    await loadAdmin();
-    alert("Mwanafunzi amefutwa kabisa.");
-  } else {
-    alert("Imeshindwa kumfuta mwanafunzi (" + res.status + "). Hakikisha endpoint ya /api/v1/admin/student/delete ipo kwenye server.");
-  }
-});
 
 document.getElementById("adminMsgForm").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -1153,7 +1115,7 @@ document.getElementById("adminMsgForm").addEventListener("submit", async (e) => 
 
 async function loadAdmin() {
   const ip = encodeURIComponent(document.getElementById("filterIpInput").value.trim());
-  const res = await apiReq("/api/v1/admin/dashboard?ip=" + ip, "GET");
+  const res = await apiReq(`/api/v1/admin/dashboard?ip=${ip}`, "GET");
   if (res.status === 200) {
     adminData = {
       students: res.data.students || [],
@@ -1169,25 +1131,8 @@ async function loadAdmin() {
 
 document.getElementById("refreshAdminBtn").addEventListener("click", loadAdmin);
 
-document.getElementById("resetAllBtn").addEventListener("click", async () => {
-  const ok = confirm("Una uhakika unataka kuanzisha mwanzo programu nzima? Logs zote, ripoti, na hali za maabara zitafutika.");
-  if (!ok) return;
-  const res = await apiReq("/api/v1/admin/reset-all", "POST", {});
-  if (res.status === 200) {
-    await loadAdmin();
-    alert("Programu imeanzishwa mwanzo vizuri.");
-  } else {
-    alert("Imeshindwa kuanzisha mwanzo (" + res.status + "). Hakikisha endpoint ya /api/v1/admin/reset-all ipo kwenye server.");
-  }
-});
-
 refreshView();
 
-/* ============================================================
-   VISUAL-ONLY ENHANCEMENT: Ripple effect on all buttons.
-   This does NOT alter any existing handlers, IDs, or logic.
-   It only adds a purely decorative visual layer.
-   ============================================================ */
 (function attachRipples() {
   document.addEventListener("pointerdown", function (e) {
     const btn = e.target.closest("button");
