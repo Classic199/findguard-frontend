@@ -554,20 +554,31 @@
         async function checkApiHealth() {
             const dot = document.getElementById('apiStatusDot');
             const text = document.getElementById('apiStatusText');
-            try {
-                const res = await fetch(`${API_BASE}/`, { method: 'GET', mode: 'cors' });
-                if (res.ok || res.status === 404) {
-                    dot.className = 'status-dot dot-online';
-                    text.textContent = 'API ONLINE';
-                    text.style.color = 'var(--success)';
-                    return;
+            if (!dot || !text) return;
+            for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                    const ctrl = new AbortController();
+                    const timer = setTimeout(() => ctrl.abort(), 10000);
+                    const res = await fetch(`${API_BASE}/`, {
+                        method: 'GET',
+                        mode: 'cors',
+                        cache: 'no-store',
+                        signal: ctrl.signal
+                    });
+                    clearTimeout(timer);
+                    if (res.ok || res.status === 404) {
+                        dot.className = 'status-dot dot-online';
+                        text.textContent = 'API ONLINE';
+                        text.style.color = 'var(--success)';
+                        return;
+                    }
+                } catch (e) {
+                    if (attempt === 0) await new Promise((r) => setTimeout(r, 800));
                 }
-                throw new Error('Bad status');
-            } catch (error) {
-                dot.className = 'status-dot dot-offline';
-                text.textContent = 'API OFFLINE / CORS';
-                text.style.color = 'var(--danger)';
             }
+            dot.className = 'status-dot dot-offline';
+            text.textContent = 'API OFFLINE / CORS';
+            text.style.color = 'var(--danger)';
         }
         checkApiHealth();
 
