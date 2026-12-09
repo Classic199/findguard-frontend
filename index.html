@@ -171,6 +171,11 @@ body[data-role="ADMIN"] .admin-only{display:block}
 
 .small{font-size:.78rem;color:var(--muted)}
 .hidden{display:none !important}
+
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;padding:4px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--stroke)}
+.auth-tab{padding:9px 10px;border-radius:9px;border:0;background:transparent;color:var(--muted);font-weight:700;font-size:.85rem;cursor:pointer;transition:.2s}
+.auth-tab.active{background:linear-gradient(135deg,rgba(34,211,238,.25),rgba(139,92,246,.25));color:var(--text);border:1px solid var(--stroke-2)}
+
 </style>
 </head>
 <body>
@@ -190,6 +195,11 @@ body[data-role="ADMIN"] .admin-only{display:block}
 
     <div id="loginAlert" class="alert"></div>
 
+        <div class="auth-tabs" role="tablist">
+      <button type="button" class="auth-tab active" id="tabLoginBtn">Ingia (Login)</button>
+      <button type="button" class="auth-tab" id="tabSignupBtn">Jisajili (Sign Up)</button>
+    </div>
+
     <form id="loginForm" autocomplete="on" novalidate>
       <div class="field">
         <label for="username">Email au Jina la mtumiaji</label>
@@ -200,6 +210,22 @@ body[data-role="ADMIN"] .admin-only{display:block}
         <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="••••••••" />
       </div>
       <button class="btn" id="loginBtn" type="submit">Ingia</button>
+    </form>
+
+    <form id="signupForm" class="hidden" autocomplete="on" novalidate>
+      <div class="field">
+        <label for="regUsername">Jina la mtumiaji (Username)</label>
+        <input id="regUsername" name="regUsername" type="text" required autocomplete="username" placeholder="mf. khalid_user" />
+      </div>
+      <div class="field">
+        <label for="regEmail">Email</label>
+        <input id="regEmail" name="regEmail" type="email" required autocomplete="email" placeholder="mtumiaji@example.com" />
+      </div>
+      <div class="field">
+        <label for="regPassword">Nenosiri (Password)</label>
+        <input id="regPassword" name="regPassword" type="password" required autocomplete="new-password" placeholder="••••••••" />
+      </div>
+      <button class="btn" id="signupBtn" type="submit">Unda Akaunti (Sign Up)</button>
     </form>
     <p class="small" style="margin-top:14px;text-align:center">© KHALIDSEC GUARD — secured session</p>
   </div>
