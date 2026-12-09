@@ -66,12 +66,13 @@
       margin-top: 12px;
     }
     .term-log {
-      height: 220px;
+      height: 240px;
       overflow-y: auto;
       font-size: 12.5px;
-      line-height: 1.5;
+      line-height: 1.55;
       margin-bottom: 10px;
       white-space: pre-wrap;
+      padding-right: 4px;
     }
     .term-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 0; }
     .term-bar input { margin-bottom: 0; font-family: ui-monospace, monospace; }
@@ -307,10 +308,36 @@ function logStream(label, obj) {
   const time = new Date().toLocaleTimeString();
   box.textContent = `[${time}] ${label}\n` + JSON.stringify(obj, null, 2) + "\n\n" + box.textContent;
 }
-function writeTerm(text, color = "#e6edf3") {
+function detectLineColor(text, fallbackColor) {
+  const s = String(text || "");
+  if (
+    /udhaifu|CRITICAL_LOGIC_VERIFIED|hitimishoLaMfumo|muundoWaNdani|ELEVATED|ACCESS_DENIED|403/i.test(s)
+  ) {
+    return "#ff4d4f"; // Nyekundu wazi akipata/kukutana na udhaifu au ulinzi wa ndani
+  }
+  if (/^lab>/i.test(s.trim())) {
+    return "#38bdf8"; // Command ya mtumiaji
+  }
+  if (/kidokezoChaUchunguzi|DALILI-|hatua|msaada|Amri rahisi/i.test(s)) {
+    return "#facc15"; // Dalili na mwongozo
+  }
+  if (/[200]|[201]|Umeingia|imekamilika|UJUMBE KUTOKA KWA ADMIN/i.test(s)) {
+    return "#4ade80"; // Majibu ya mafanikio
+  }
+  if (/[400]|[401]|[404]|[423]|haijatambulika|error/i.test(s)) {
+    return "#fb923c"; // Taarifa za hitilafu/kosa
+  }
+  return fallbackColor || "#e2e8f0";
+}
+
+function writeTerm(text, color = "#e2e8f0") {
   const termLog = document.getElementById("termLog");
   const line = document.createElement("div");
-  line.style.color = color;
+  const finalColor = detectLineColor(text, color);
+  line.style.color = finalColor;
+  if (finalColor === "#ff4d4f") {
+    line.style.fontWeight = "700";
+  }
   line.textContent = text;
   termLog.appendChild(line);
   termLog.scrollTop = termLog.scrollHeight;
