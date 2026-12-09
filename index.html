@@ -5,163 +5,374 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>KHALIDSEC LAB</title>
 <style>
-:root{--bg:#060a14;--panel:rgba(255,255,255,.06);--stroke:rgba(255,255,255,.14);--text:#eef3ff;--muted:#9aa7c7;--cyan:#22d3ee}
+:root{--bg:#060a14;--panel:rgba(255,255,255,.06);--stroke:rgba(255,255,255,.14);--text:#eef3ff;--muted:#9aa7c7;--cyan:#22d3ee;--violet:#8b5cf6}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);padding:18px}
-.wrap{max-width:1140px;margin:0 auto}
-.card{background:var(--panel);border:1px solid var(--stroke);border-radius:14px;padding:15px;margin-bottom:14px}
-.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
-.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.wrap{max-width:1200px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--stroke);border-radius:14px;padding:16px;margin-bottom:14px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+h1,h2,h3{margin:0 0 8px}
 label{display:block;font-size:.76rem;color:var(--muted);margin:8px 0 4px}
-input,select,button{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--stroke);background:rgba(255,255,255,.05);color:var(--text)}
-button{margin-top:9px;cursor:pointer;font-weight:700;background:rgba(34,211,238,.2)}
+input,select,textarea,button{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--stroke);background:rgba(255,255,255,.05);color:var(--text);font-family:inherit}
+button{margin-top:10px;cursor:pointer;font-weight:700;background:linear-gradient(135deg,rgba(34,211,238,.25),rgba(139,92,246,.25))}
 .mono{font-family:monospace;font-size:.78rem;word-break:break-all}
+.muted{color:var(--muted);font-size:.8rem}
 pre{background:rgba(0,0,0,.38);padding:12px;border-radius:10px;border:1px solid var(--stroke);overflow:auto;max-height:260px;font-size:.78rem}
 table{width:100%;border-collapse:collapse;font-size:.78rem;margin-top:8px}
-th,td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left}
-th{color:var(--muted);font-size:.68rem}
+th,td{padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left}
+th{color:var(--muted);font-size:.68rem;text-transform:uppercase}
+.hidden{display:none}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="card">
-    <h2 style="margin:0;color:var(--cyan)">KHALIDSEC LAB</h2>
-    <div class="mono" style="margin-top:4px">API: <span id="apiLbl"></span> · Session: <span id="sessLbl">Hakuna</span></div>
+  <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+    <div>
+      <h1 style="color:var(--cyan);letter-spacing:.08em">KHALIDSEC LAB</h1>
+      <div class="mono muted">API: <span id="apiUrlLbl"></span></div>
+    </div>
+    <div id="topSession" class="mono muted">Hajaingia</div>
   </div>
 
-  <div class="g2">
+  <div id="authSection" class="g2">
     <div class="card">
-      <h3 style="margin:0 0 6px">Usajili wa Mwanafunzi (Token &amp; Cookie)</h3>
-      <label>Username</label>
-      <input id="uName" placeholder="mf. student1" />
-      <button id="bReg" type="button">Jisajili &amp; Pata Token</button>
-      <div class="mono" style="margin-top:8px">Balance: <span id="bVal">-</span> | Score: <span id="sVal">-</span> | Nonce: <span id="nVal">-</span></div>
+      <h2>Log In (Mwanafunzi / Admin)</h2>
+      <p class="muted">Ingia na akaunti yako ya Admin au Mwanafunzi.</p>
+      <label>Email</label>
+      <input id="loginEmail" type="email" placeholder="email@domain.com" />
+      <label>Password</label>
+      <input id="loginPass" type="password" placeholder="Password" />
+      <label>Admin Seed Key (Hiari kwa Admin)</label>
+      <input id="loginSeed" type="password" placeholder="Seed key ikiwa unatumia" />
+      <button id="btnLogin" type="button">Ingia (Log In)</button>
     </div>
 
     <div class="card">
-      <h3 style="margin:0 0 6px">Admin Monitor &amp; Commands</h3>
-      <label>Admin / Seed Key</label>
-      <input id="aKey" type="password" placeholder="Seed / Admin key" />
-      <div class="g2">
+      <h2>Sign Up (Fungua Akaunti ya Mwanafunzi)</h2>
+      <p class="muted">Tengeneza akaunti yako ili kuingia kwenye uwanja wa majaribio.</p>
+      <label>Username</label>
+      <input id="regUser" placeholder="mf. student_alpha" />
+      <label>Email</label>
+      <input id="regEmail" type="email" placeholder="student@example.com" />
+      <label>Password</label>
+      <input id="regPass" type="password" placeholder="Angalau herufi 6" />
+      <button id="btnSignup" type="button">Jisajili (Sign Up)</button>
+    </div>
+  </div>
+
+  <div id="studentSection" class="hidden">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
         <div>
-          <label>Student ID / Username</label>
-          <input id="aTarget" placeholder="STU-..." />
+          <h3>Uwanja wa Majaribio · <span id="stuNameLbl" style="color:var(--cyan)"></span> (<span id="stuIdLbl" class="mono"></span>)</h3>
+          <div class="mono muted">Balance: <span id="wsBal">-</span> | Reserved: <span id="wsRes">-</span> | Pipeline: <span id="wsPipe">-</span></div>
+        </div>
+        <button id="btnLogoutStudent" type="button" style="width:auto;padding:8px 16px">Toka (Log Out)</button>
+      </div>
+    </div>
+
+    <div class="g3">
+      <div class="card">
+        <h3>Target 1 · CRITICAL Ledger</h3>
+        <p class="muted">Chunguza mfuatano wa hali na salio kati ya HOLD, SETTLE, na CANCEL_HOLD.</p>
+        <label>Operation</label>
+        <select id="ledOp">
+          <option value="HOLD">HOLD</option>
+          <option value="SETTLE">SETTLE</option>
+          <option value="CANCEL_HOLD">CANCEL_HOLD</option>
+        </select>
+        <label>Amount</label>
+        <input id="ledAmt" type="number" value="25" min="1" />
+        <button id="btnLed" type="button">Tuma Ombi (Ledger)</button>
+      </div>
+
+      <div class="card">
+        <h3>Target 2 · HIGH Context &amp; Org</h3>
+        <p class="muted">Kagua rasilimali na muktadha wa idhini kwenye mifumo ya shirika.</p>
+        <label>Action</label>
+        <select id="orgAct">
+          <option value="READ">READ</option>
+          <option value="SWITCH_CONTEXT">SWITCH_CONTEXT</option>
+        </select>
+        <label>Target ID / Context</label>
+        <input id="orgTarget" placeholder="mf. RESTRICTED-CTX-01 au AUDITOR_READ" />
+        <label>Context Token (Hiari)</label>
+        <input id="orgCtx" placeholder="Weka token ya muktadha ikihitajika" />
+        <button id="btnOrg" type="button">Tuma Ombi (Org)</button>
+      </div>
+
+      <div class="card">
+        <h3>Target 3 · MEDIUM Workflow</h3>
+        <p class="muted">Fuatilia hatua za mtiririko wa mchakato na uthibitisho wa hatua.</p>
+        <label>Action</label>
+        <select id="pipeAct">
+          <option value="ADVANCE">ADVANCE</option>
+          <option value="FINALIZE">FINALIZE</option>
+        </select>
+        <label>Step Token (Kwa FINALIZE)</label>
+        <input id="pipeTok" placeholder="Step token ya sasa" />
+        <button id="btnPipe" type="button">Tuma Ombi (Workflow)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Wasilisha Finding</h3>
+      <div class="g3">
+        <div>
+          <label>Platform</label>
+          <select id="fPlat">
+            <option value="CRITICAL_LEDGER">CRITICAL_LEDGER</option>
+            <option value="HIGH_ORG">HIGH_ORG</option>
+            <option value="MEDIUM_PIPELINE">MEDIUM_PIPELINE</option>
+          </select>
+        </div>
+        <div>
+          <label>Severity</label>
+          <select id="fSev">
+            <option value="CRITICAL">CRITICAL</option>
+            <option value="HIGH">HIGH</option>
+            <option value="MEDIUM">MEDIUM</option>
+          </select>
+        </div>
+        <div>
+          <label>Maelezo ya Logic Flow</label>
+          <input id="fNotes" placeholder="Hatua ulizopitia na hitimisho lako..." />
+        </div>
+      </div>
+      <button id="btnSubmitFinding" type="button">Wasilisha Ripoti</button>
+    </div>
+  </div>
+
+  <div id="adminSection" class="hidden">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <div>
+          <h3>Admin Command &amp; IP Telemetry</h3>
+          <div class="muted">Fuatilia IP, akaunti za wanafunzi, mfuatano wa hatua, na kudhibiti hali.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="btnRefreshAdmin" type="button" style="width:auto;padding:8px 14px">Sasisha Data</button>
+          <button id="btnLogoutAdmin" type="button" style="width:auto;padding:8px 14px">Toka (Log Out)</button>
+        </div>
+      </div>
+
+      <div class="g3" style="margin-top:10px">
+        <div>
+          <label>Chuja kwa IP</label>
+          <input id="filterIp" placeholder="mf. 41.59." />
+        </div>
+        <div>
+          <label>Mwanafunzi (ID / Username / Email)</label>
+          <input id="cmdTarget" placeholder="STU-..." />
         </div>
         <div>
           <label>Command</label>
-          <select id="aCmd">
+          <select id="cmdName">
             <option value="RESET">RESET</option>
             <option value="SUSPEND">SUSPEND</option>
             <option value="ACTIVATE">ACTIVATE</option>
           </select>
         </div>
       </div>
-      <div class="g2">
-        <button id="bLogs" type="button">Vuta IP Logs</button>
-        <button id="bCmd" type="button">Tuma Command</button>
+      <button id="btnSendCmd" type="button">Tekeleza Command ya Admin</button>
+    </div>
+
+    <div class="card">
+      <h3>Wanafunzi Waliojisajili</h3>
+      <div style="overflow:auto">
+        <table id="stuTable">
+          <thead><tr><th>ID</th><th>Username</th><th>Email</th><th>Status</th><th>Balance</th><th>Reserved</th><th>Pipeline</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Live IP &amp; Step Timeline</h3>
+      <div style="overflow:auto">
+        <table id="logTable">
+          <thead><tr><th>Muda</th><th>IP</th><th>Student</th><th>Platform</th><th>Action</th><th>Detail</th><th>Code</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Findings Zilizowasilishwa</h3>
+      <div style="overflow:auto">
+        <table id="findTable">
+          <thead><tr><th>ID</th><th>Student</th><th>IP</th><th>Platform</th><th>Severity</th><th>Notes</th></tr></thead>
+          <tbody></tbody>
+        </table>
       </div>
     </div>
   </div>
 
-  <div class="g3">
-    <div class="card">
-      <h3 style="margin:0 0 6px">MEDIUM · Workflow</h3>
-      <label>Action</label>
-      <select id="wAct"><option value="STAGE_1">STAGE_1</option><option value="COMMIT">COMMIT</option></select>
-      <label>Nonce</label>
-      <input id="wNonce" placeholder="nonce" />
-      <button id="bWf" type="button">Tekeleza Workflow</button>
-    </div>
-
-    <div class="card">
-      <h3 style="margin:0 0 6px">HIGH · Object Access</h3>
-      <label>Record ID</label>
-      <input id="rId" value="VAULT-LOCKED" />
-      <label>Context Proof</label>
-      <input id="rCtx" placeholder="muktadha wa idhini" />
-      <button id="bRec" type="button">Kagua Rekodi</button>
-    </div>
-
-    <div class="card">
-      <h3 style="margin:0 0 6px">CRITICAL · Balance Flow</h3>
-      <label>Phase</label>
-      <select id="tPh"><option value="HOLD">HOLD</option><option value="RELEASE">RELEASE</option></select>
-      <label>Amount</label>
-      <input id="tAmt" type="number" value="20" min="1" />
-      <button id="bTx" type="button">Tekeleza Transfer</button>
-    </div>
-  </div>
-
   <div class="card">
-    <h3 style="margin:0 0 6px">Wasilisha Finding</h3>
-    <div class="g2">
-      <div><label>Severity</label><select id="fSev"><option>MEDIUM</option><option>HIGH</option><option>CRITICAL</option></select></div>
-      <div><label>Maelezo</label><input id="fTxt" placeholder="Eleza logic flow uliyoichunguza..." /></div>
-    </div>
-    <button id="bFind" type="button">Tuma Finding</button>
+    <h3>API Response Stream</h3>
+    <pre id="consoleBox">Tayari.</pre>
   </div>
-
-  <div class="card" id="logBox" style="display:none">
-    <h3 style="margin:0 0 6px">IP Activity Monitor</h3>
-    <table id="logTbl"><thead><tr><th>Muda</th><th>IP</th><th>Student</th><th>Action</th><th>Detail</th></tr></thead><tbody></tbody></table>
-  </div>
-
-  <div class="card"><pre id="out">Tayari...</pre></div>
 </div>
 
 <script>
 const API_URL = "https://findguard-api-production-5ecb6ccf.up.railway.app";
-document.getElementById("apiLbl").textContent = API_URL;
-const out = document.getElementById("out");
-const show = x => out.textContent = `[${new Date().toLocaleTimeString()}] ` + JSON.stringify(x, null, 2) + "\n\n" + out.textContent;
-const tok = () => localStorage.getItem("ksl_token") || "";
+document.getElementById("apiUrlLbl").textContent = API_URL;
 
-async function postLab(path, body){
-  const headers = { "Content-Type": "application/json" };
-  if (tok()) headers["Authorization"] = "Bearer " + tok();
-  const r = await fetch(API_URL + path, { method: "POST", credentials: "include", headers, body: JSON.stringify(body) });
-  const j = await r.json().catch(()=>({}));
-  show({ path, status: r.status, j });
-  if (j.balance !== undefined) document.getElementById("bVal").textContent = j.balance;
-  if (j.score !== undefined) document.getElementById("sVal").textContent = j.score;
-  if (j.nextNonce) document.getElementById("nVal").textContent = j.nextNonce;
-  return j;
+const consoleBox = document.getElementById("consoleBox");
+const logOut = obj => {
+  consoleBox.textContent = "[" + new Date().toLocaleTimeString() + "] " + JSON.stringify(obj, null, 2) + "\n\n" + consoleBox.textContent;
+};
+
+const getToken = () => localStorage.getItem("ksl_token") || "";
+const setToken = t => t ? localStorage.setItem("ksl_token", t) : localStorage.removeItem("ksl_token");
+
+function renderWorkspace(ws) {
+  if (!ws) return;
+  document.getElementById("wsBal").textContent = ws.ledger?.balance ?? "-";
+  document.getElementById("wsRes").textContent = ws.ledger?.reserved ?? "-";
+  document.getElementById("wsPipe").textContent = ws.pipeline?.stage ?? "-";
 }
 
-bReg.onclick = async () => {
-  const j = await postLab("/api/v1/lab/register", { username: uName.value.trim() });
-  if (j.token) {
-    localStorage.setItem("ksl_token", j.token);
-    sessLbl.textContent = `${j.studentId} (${j.token.slice(0,12)}...)`;
-    bVal.textContent = j.balance; sVal.textContent = j.score; nVal.textContent = j.flow?.nonce || "-";
-  }
-};
-bWf.onclick = () => postLab("/api/v1/lab/workflow/step", { action: wAct.value, nonce: wNonce.value.trim() });
-bRec.onclick = () => postLab("/api/v1/lab/records/inspect", { record_id: rId.value.trim(), context_proof: rCtx.value.trim() });
-bTx.onclick = () => postLab("/api/v1/lab/transfer/execute", { phase: tPh.value, amount: Number(tAmt.value) });
-bFind.onclick = () => postLab("/api/v1/lab/findings", { severity: fSev.value, summary: fTxt.value.trim() });
+function applyRoleView(user) {
+  document.getElementById("authSection").classList.add("hidden");
+  document.getElementById("studentSection").classList.add("hidden");
+  document.getElementById("adminSection").classList.add("hidden");
 
-bLogs.onclick = async () => {
-  const r = await fetch(API_URL + "/api/v1/admin/overview", { headers: { "X-Admin-Key": aKey.value.trim() } });
-  const j = await r.json().catch(()=>({}));
-  show({ path: "/api/v1/admin/overview", status: r.status, j });
-  if (r.ok && Array.isArray(j.ipLogs)) {
-    logBox.style.display = "block";
-    document.querySelector("#logTbl tbody").innerHTML = j.ipLogs.map(x =>
-      `<tr><td>${x.ts.slice(11,19)}</td><td class="mono">${x.ip}</td><td>${x.studentId} (${x.username})</td><td>${x.action}</td><td>${x.detail}</td></tr>`
-    ).join("");
+  if (!user) {
+    document.getElementById("authSection").classList.remove("hidden");
+    document.getElementById("topSession").textContent = "Hajaingia";
+    return;
   }
-};
+  document.getElementById("topSession").textContent = user.role + " · " + user.username + " (" + user.id + ")";
+  if (user.role === "ADMIN") {
+    document.getElementById("adminSection").classList.remove("hidden");
+    loadAdminDashboard();
+  } else {
+    document.getElementById("studentSection").classList.remove("hidden");
+    document.getElementById("stuNameLbl").textContent = user.username;
+    document.getElementById("stuIdLbl").textContent = user.id;
+  }
+}
 
-bCmd.onclick = async () => {
-  const r = await fetch(API_URL + "/api/v1/admin/command", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Admin-Key": aKey.value.trim() },
-    body: JSON.stringify({ student_id: aTarget.value.trim(), command: aCmd.value })
+async function callApi(path, method = "GET", body = null) {
+  const headers = { "Content-Type": "application/json" };
+  if (getToken()) headers["Authorization"] = "Bearer " + getToken();
+  const res = await fetch(API_URL + path, {
+    method,
+    credentials: "include",
+    headers,
+    body: body ? JSON.stringify(body) : undefined
   });
-  const j = await r.json().catch(()=>({}));
-  show({ path: "/api/v1/admin/command", status: r.status, j });
+  const data = await res.json().catch(() => ({}));
+  logOut({ path, status: res.status, data });
+  return { ok: res.ok, status: res.status, data };
+}
+
+document.getElementById("btnSignup").onclick = async () => {
+  const r = await callApi("/api/v1/auth/signup", "POST", {
+    username: document.getElementById("regUser").value.trim(),
+    email: document.getElementById("regEmail").value.trim(),
+    password: document.getElementById("regPass").value
+  });
+  if (r.ok && r.data.token) {
+    setToken(r.data.token);
+    applyRoleView(r.data.user);
+    renderWorkspace(r.data.workspace);
+  }
 };
+
+document.getElementById("btnLogin").onclick = async () => {
+  const r = await callApi("/api/v1/auth/login", "POST", {
+    email: document.getElementById("loginEmail").value.trim(),
+    password: document.getElementById("loginPass").value,
+    seed_key: document.getElementById("loginSeed").value.trim()
+  });
+  if (r.ok && r.data.token) {
+    setToken(r.data.token);
+    applyRoleView(r.data.user);
+    renderWorkspace(r.data.workspace);
+  }
+};
+
+function logout() {
+  setToken("");
+  applyRoleView(null);
+}
+document.getElementById("btnLogoutStudent").onclick = logout;
+document.getElementById("btnLogoutAdmin").onclick = logout;
+
+document.getElementById("btnLed").onclick = async () => {
+  const r = await callApi("/api/v1/ctf/ledger", "POST", {
+    op: document.getElementById("ledOp").value,
+    amount: Number(document.getElementById("ledAmt").value)
+  });
+  if (r.ok && r.data.ledger) {
+    document.getElementById("wsBal").textContent = r.data.ledger.balance;
+    document.getElementById("wsRes").textContent = r.data.ledger.reserved;
+  }
+};
+
+document.getElementById("btnOrg").onclick = () => callApi("/api/v1/ctf/org", "POST", {
+  action: document.getElementById("orgAct").value,
+  target_id: document.getElementById("orgTarget").value.trim(),
+  context_token: document.getElementById("orgCtx").value.trim()
+});
+
+document.getElementById("btnPipe").onclick = async () => {
+  const r = await callApi("/api/v1/ctf/pipeline", "POST", {
+    action: document.getElementById("pipeAct").value,
+    step_token: document.getElementById("pipeTok").value.trim()
+  });
+  if (r.ok && r.data.pipeline) {
+    document.getElementById("wsPipe").textContent = r.data.pipeline.stage;
+  }
+};
+
+document.getElementById("btnSubmitFinding").onclick = () => callApi("/api/v1/lab/findings", "POST", {
+  platform: document.getElementById("fPlat").value,
+  severity: document.getElementById("fSev").value,
+  notes: document.getElementById("fNotes").value.trim()
+});
+
+async function loadAdminDashboard() {
+  const ipQ = encodeURIComponent(document.getElementById("filterIp").value.trim());
+  const r = await callApi("/api/v1/admin/dashboard?ip=" + ipQ, "GET");
+  if (!r.ok) return;
+
+  document.querySelector("#stuTable tbody").innerHTML = (r.data.students || []).map(s =>
+    `<tr><td class="mono">${s.id}</td><td>${s.username}</td><td>${s.email}</td><td>${s.status}</td><td>${s.balance}</td><td>${s.reserved}</td><td>${s.pipelineStage}</td></tr>`
+  ).join("");
+
+  document.querySelector("#logTable tbody").innerHTML = (r.data.logs || []).map(l =>
+    `<tr><td>${l.ts.slice(11,19)}</td><td class="mono">${l.ip}</td><td>${l.userId} (${l.username})</td><td>${l.platform}</td><td>${l.action}</td><td>${l.detail}</td><td>${l.statusCode}</td></tr>`
+  ).join("");
+
+  document.querySelector("#findTable tbody").innerHTML = (r.data.findings || []).map(f =>
+    `<tr><td class="mono">${f.id}</td><td>${f.userId} (${f.username})</td><td class="mono">${f.ip}</td><td>${f.platform}</td><td>${f.severity}</td><td>${f.notes}</td></tr>`
+  ).join("");
+}
+
+document.getElementById("btnRefreshAdmin").onclick = loadAdminDashboard;
+
+document.getElementById("btnSendCmd").onclick = async () => {
+  const r = await callApi("/api/v1/admin/command", "POST", {
+    target: document.getElementById("cmdTarget").value.trim(),
+    command: document.getElementById("cmdName").value
+  });
+  if (r.ok) loadAdminDashboard();
+};
+
+(async () => {
+  if (!getToken()) return;
+  const r = await callApi("/api/v1/lab/session", "GET");
+  if (r.ok && r.data.user) {
+    applyRoleView(r.data.user);
+    renderWorkspace(r.data.workspace);
+  } else {
+    setToken("");
+  }
+})();
 </script>
 </body>
 </html>
