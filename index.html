@@ -539,6 +539,30 @@
       font-size: 12px;
     }
 
+  
+    .lang-switch {
+      display: inline-flex;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--bg-1);
+      flex-shrink: 0;
+    }
+    .lang-switch button {
+      border: none;
+      border-radius: 0;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      background: transparent;
+      color: var(--text-dim);
+      box-shadow: none;
+    }
+    .lang-switch button.active-lang {
+      background: linear-gradient(180deg, #38bdf8, #2563eb);
+      color: #fff;
+    }
+
   </style>
 </head>
 <body>
@@ -555,6 +579,10 @@
     <h1>KHALIDSEC LAB</h1>
   </div>
   <div class="header-right">
+    <div class="lang-switch" role="group" aria-label="Language Switcher">
+      <button id="langSwBtn" type="button">SW</button>
+      <button id="langEnBtn" type="button">EN</button>
+    </div>
     <div id="sessionInfo" class="muted">Ingia au fungua akaunti ili kuanza mazoezi ya maabara.</div>
     <div id="topActions" class="row hidden" style="margin:0;">
       <button id="logoutBtn" class="secondary" type="button">Toka (Log Out)</button>
@@ -710,6 +738,251 @@
 </div>
 
 <script>
+const UI_I18N = {
+  sw: {
+    loginPrompt: "Ingia au fungua akaunti ili kuanza mazoezi ya maabara.",
+    logout: "Toka (Log Out)",
+    tabLogin: "Ingia",
+    tabSignup: "Jisajili Mwanafunzi",
+    emailLbl: "Barua pepe (Email)",
+    passLbl: "Nenosiri",
+    loginSubmit: "Ingia Kwenye Labu",
+    userLbl: "Jina la mtumiaji (Username)",
+    signupSubmit: "Fungua Akaunti",
+    chooseLabTitle: "Chagua Labu Yako",
+    chooseLabDesc: "Bonyeza labu unayotaka kufanyia kazi. Maelezo na terminal yake vitafunguka hapo hapo.",
+    lab1Sub: "Uchunguzi wa mfumo na logic",
+    lab2Sub: "Uchunguzi wa idhini na muktadha",
+    lab3Sub: "Uchunguzi wa hatua za mchakato",
+    termPlaceholder: "Andika: msaada au hali au chunguza muundo",
+    sendBtn: "Tuma",
+    askAdminTitle: "Uliza Admin / Ujumbe wa Mwalimu",
+    askAdminDesc: "Ukikwama sehemu yoyote kwenye labu, muulize Admin hapa au angalia maelekezo aliyokutumia.",
+    noMsg: "Hakuna ujumbe bado.",
+    stuMsgPlaceholder: "Mfano: Bwana Admin hapa hatua ya 2 nimeshindwa, naelekeze...",
+    sendQuestionBtn: "Tuma Swali Kwa Admin",
+    findingTitle: "Wasilisha Ripoti ya Udhaifu (Finding)",
+    labLbl: "Labu",
+    sevLbl: "Kiwango",
+    notesLbl: "Maelezo mafupi ya ulichogundua",
+    notesPlaceholder: "Eleza hatua ulizochunguza na udhaifu uliouona...",
+    sendFindingBtn: "Tuma Ripoti",
+    adminTitle: "Kituo cha Uongozi cha Admin",
+    adminLoading: "Inapakia data...",
+    refreshBtn: "Sasisha Data",
+    ipFilterPlaceholder: "Chuja logs kwa IP (mfano: 196.249.)",
+    studentsListTitle: "Wanafunzi Walioingia (Bonyeza Mwanafunzi Kumkagua)",
+    btnActivate: "Rudisha Hali (ACTIVE)",
+    btnSuspend: "Simamisha Labu (SUSPEND)",
+    btnBlock: "Zuia / Block",
+    btnReset: "Anzisha Mwanzo (RESET)",
+    btnDelete: "Futa Mwanafunzi (DELETE)",
+    adminMsgLbl: "Tuma Ujumbe / Maelekezo Moja Kwa Moja Kwenye Terminal Yake",
+    adminMsgPlaceholder: "Mfano: Jaribu kuchunguza muktadha wa hatua ya 2...",
+    sendStuMsgBtn: "Tuma Ujumbe Kwa Mwanafunzi",
+    stuActTitle: "Ujumbe na Logs za Mwanafunzi Huyu",
+    globalBoxTitle: "Ripoti Zilizowasilishwa na Logs za Mfumo",
+    streamTitle: "Majibu ya Mfumo",
+    labInfo: {
+      "1": { title: "Labu 1 · CRITICAL", desc: "Lengo: Chunguza muundo wa mfumo wa ndani na utafute udhaifu wa logic wa kiwango cha CRITICAL. Andika 'msaada' kuanza." },
+      "2": { title: "Labu 2 · HIGH", desc: "Lengo: Chunguza jinsi mfumo unavyodhibiti kumbukumbu kulingana na muktadha wa mtumiaji." },
+      "3": { title: "Labu 3 · MEDIUM", desc: "Lengo: Chunguza mtiririko wa hatua na uthibitisho wa hatua kabla ya kukamilisha mchakato." }
+    },
+    enteredLab: (t) => "Umeingia " + t + ". Andika 'msaada' kuanza uchunguzi.",
+    helpHead: "Amri zinazotumika (andika amri pekee):",
+    helpItems: [
+      { cmd: "msaada", desc: "Onyesha orodha ya amri zote" },
+      { cmd: "hali", desc: "Angalia hali ya session na ujumbe wa Admin" },
+      { cmd: "chunguza [hoja]", desc: "Tuma uchunguzi kwenye labu ya sasa (mfano: chunguza muundo)" },
+      { cmd: "futa", desc: "Safisha skrini ya terminal" }
+    ],
+    unknownCmd: "Amri haijatambulika. Andika 'msaada'.",
+    reportSentAlert: "Ripoti imetumwa vizuri.",
+    deleteConfirm: (label) => "Una uhakika unataka kumfuta kabisa " + label + "? Atalazimika kujisajili (Sign Up) upya."
+  },
+  en: {
+    loginPrompt: "Sign in or create an account to start hands-on lab exercises.",
+    logout: "Log Out",
+    tabLogin: "Sign In",
+    tabSignup: "Student Sign Up",
+    emailLbl: "Email Address",
+    passLbl: "Password",
+    loginSubmit: "Enter Lab",
+    userLbl: "Username",
+    signupSubmit: "Create Account",
+    chooseLabTitle: "Choose Your Lab",
+    chooseLabDesc: "Select the lab you want to work on. Its description and terminal will open right away.",
+    lab1Sub: "System internals & logic analysis",
+    lab2Sub: "Authorization & context inspection",
+    lab3Sub: "Workflow & step verification",
+    termPlaceholder: "Type: msaada/help, hali/status, or chunguza/probe muundo",
+    sendBtn: "Send",
+    askAdminTitle: "Ask Admin / Instructor Messages",
+    askAdminDesc: "Stuck anywhere in a lab? Ask Admin here or check guidance sent to you.",
+    noMsg: "No messages yet.",
+    stuMsgPlaceholder: "Example: Admin, I am stuck on step 2, please guide me...",
+    sendQuestionBtn: "Send Question to Admin",
+    findingTitle: "Submit Vulnerability Report (Finding)",
+    labLbl: "Lab",
+    sevLbl: "Severity",
+    notesLbl: "Summary of what you found",
+    notesPlaceholder: "Describe the steps you tested and the issue you observed...",
+    sendFindingBtn: "Submit Report",
+    adminTitle: "Admin Command Center",
+    adminLoading: "Loading data...",
+    refreshBtn: "Refresh Data",
+    ipFilterPlaceholder: "Filter logs by IP (e.g. 196.249.)",
+    studentsListTitle: "Active Students (Click a Student to Inspect)",
+    btnActivate: "Set ACTIVE",
+    btnSuspend: "SUSPEND Lab",
+    btnBlock: "BLOCK User",
+    btnReset: "RESET Progress",
+    btnDelete: "DELETE Student",
+    adminMsgLbl: "Send Direct Message / Guidance to Student Terminal",
+    adminMsgPlaceholder: "Example: Try inspecting the context on step 2...",
+    sendStuMsgBtn: "Send Message to Student",
+    stuActTitle: "Student Messages & Activity Logs",
+    globalBoxTitle: "Submitted Reports & System Logs",
+    streamTitle: "System Responses",
+    labInfo: {
+      "1": { title: "Lab 1 · CRITICAL", desc: "Goal: Inspect internal system structure and find CRITICAL logic flaws. Type 'msaada' or 'help' to start." },
+      "2": { title: "Lab 2 · HIGH", desc: "Goal: Inspect how memory/state access is controlled across user contexts." },
+      "3": { title: "Lab 3 · MEDIUM", desc: "Goal: Inspect workflow stages and step validation before completion." }
+    },
+    enteredLab: (t) => "Entered " + t + ". Type 'msaada' or 'help' to start.",
+    helpHead: "Available commands (type the command only):",
+    helpItems: [
+      { cmd: "msaada / help", desc: "Show all available commands" },
+      { cmd: "hali / status", desc: "Check current session status and Admin messages" },
+      { cmd: "chunguza / probe [query]", desc: "Run a probe in the active lab (e.g. chunguza muundo)" },
+      { cmd: "futa / clear", desc: "Clear the terminal screen" }
+    ],
+    unknownCmd: "Unknown command. Type 'msaada' or 'help'.",
+    reportSentAlert: "Report submitted successfully.",
+    deleteConfirm: (label) => "Are you sure you want to permanently delete " + label + "? They will have to Sign Up again."
+  }
+};
+
+function getLang() {
+  return localStorage.getItem("ksl_lang") === "en" ? "en" : "sw";
+}
+
+function applyLanguage(lang) {
+  const chosen = lang === "en" ? "en" : "sw";
+  localStorage.setItem("ksl_lang", chosen);
+  const t = UI_I18N[chosen];
+  document.documentElement.lang = chosen;
+
+  const swBtn = document.getElementById("langSwBtn");
+  const enBtn = document.getElementById("langEnBtn");
+  if (swBtn) swBtn.classList.toggle("active-lang", chosen === "sw");
+  if (enBtn) enBtn.classList.toggle("active-lang", chosen === "en");
+
+  Object.keys(t.labInfo).forEach((k) => {
+    LAB_INFO[k] = t.labInfo[k];
+  });
+
+  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  const setPh = (id, val) => { const el = document.getElementById(id); if (el) el.placeholder = val; };
+
+  if (!getToken()) setTxt("sessionInfo", t.loginPrompt);
+  setTxt("logoutBtn", t.logout);
+  setTxt("tabLogin", t.tabLogin);
+  setTxt("tabSignup", t.tabSignup);
+
+  const loginLabels = document.querySelectorAll("#loginForm label.muted");
+  if (loginLabels[0]) loginLabels[0].textContent = t.emailLbl;
+  if (loginLabels[1]) loginLabels[1].textContent = t.passLbl;
+  setTxt("loginForm button[type=submit]", t.loginSubmit);
+
+  const signupLabels = document.querySelectorAll("#signupForm label.muted");
+  if (signupLabels[0]) signupLabels[0].textContent = t.userLbl;
+  if (signupLabels[1]) signupLabels[1].textContent = t.emailLbl;
+  if (signupLabels[2]) signupLabels[2].textContent = t.passLbl;
+  setTxt("signupForm button[type=submit]", t.signupSubmit);
+
+  const labCard = document.querySelector("#studentArea .card");
+  if (labCard) {
+    const h2 = labCard.querySelector("h2");
+    const desc = labCard.querySelector("h2 + .muted");
+    if (h2) h2.textContent = t.chooseLabTitle;
+    if (desc) desc.textContent = t.chooseLabDesc;
+  }
+  const labBtns = document.querySelectorAll(".lab-btn");
+  if (labBtns[0]) { labBtns[0].querySelector("b").textContent = t.labInfo["1"].title; labBtns[0].querySelector(".muted").textContent = t.lab1Sub; }
+  if (labBtns[1]) { labBtns[1].querySelector("b").textContent = t.labInfo["2"].title; labBtns[1].querySelector(".muted").textContent = t.lab2Sub; }
+  if (labBtns[2]) { labBtns[2].querySelector("b").textContent = t.labInfo["3"].title; labBtns[2].querySelector(".muted").textContent = t.lab3Sub; }
+
+  setPh("termInput", t.termPlaceholder);
+  setTxt("termForm button[type=submit]", t.sendBtn);
+
+  const askCard = document.getElementById("studentInbox")?.closest(".card");
+  if (askCard) {
+    const h3 = askCard.querySelector("h3");
+    const p = askCard.querySelector(".muted");
+    if (h3) h3.textContent = t.askAdminTitle;
+    if (p) p.textContent = t.askAdminDesc;
+  }
+  const inboxEl = document.getElementById("studentInbox");
+  if (inboxEl && (inboxEl.textContent === "Hakuna ujumbe bado." || inboxEl.textContent === "No messages yet.")) {
+    inboxEl.textContent = t.noMsg;
+  }
+  setPh("studentMsgInput", t.stuMsgPlaceholder);
+  setTxt("studentMsgForm button[type=submit]", t.sendQuestionBtn);
+
+  const findCard = document.getElementById("findingForm")?.closest(".card");
+  if (findCard) {
+    const h3 = findCard.querySelector("h3");
+    if (h3) h3.textContent = t.findingTitle;
+    const fLabels = findCard.querySelectorAll("label.muted");
+    if (fLabels[0]) fLabels[0].textContent = t.labLbl;
+    if (fLabels[1]) fLabels[1].textContent = t.sevLbl;
+    if (fLabels[2]) fLabels[2].textContent = t.notesLbl;
+  }
+  setPh("findingNotes", t.notesPlaceholder);
+  setTxt("findingForm button[type=submit]", t.sendFindingBtn);
+
+  const adminCard = document.getElementById("adminSummary")?.closest(".card");
+  if (adminCard) {
+    const h2 = adminCard.querySelector("h2");
+    if (h2) h2.textContent = t.adminTitle;
+    const h3s = adminCard.querySelectorAll("h3");
+    if (h3s[0]) h3s[0].textContent = t.studentsListTitle;
+  }
+  setTxt("refreshAdminBtn", t.refreshBtn);
+  setPh("filterIpInput", t.ipFilterPlaceholder);
+
+  setTxt("btnActivate", t.btnActivate);
+  setTxt("btnSuspend", t.btnSuspend);
+  setTxt("btnBlock", t.btnBlock);
+  setTxt("btnReset", t.btnReset);
+  setTxt("btnDelete", t.btnDelete);
+
+  const selCard = document.getElementById("selectedStudentCard");
+  if (selCard) {
+    const lbl = selCard.querySelector("#adminMsgForm label.muted");
+    if (lbl) lbl.textContent = t.adminMsgLbl;
+    const h3s = selCard.querySelectorAll("h3");
+    if (h3s[1]) h3s[1].textContent = t.stuActTitle;
+  }
+  setPh("adminMsgInput", t.adminMsgPlaceholder);
+  setTxt("adminMsgForm button[type=submit]", t.sendStuMsgBtn);
+
+  const globalCard = document.getElementById("adminGlobalBox")?.closest(".card");
+  if (globalCard && globalCard.querySelector("h3")) {
+    globalCard.querySelector("h3").textContent = t.globalBoxTitle;
+  }
+
+  const streamCard = document.getElementById("streamBox")?.closest(".card");
+  if (streamCard && streamCard.querySelector("h3")) {
+    streamCard.querySelector("h3").textContent = t.streamTitle;
+  }
+
+  const activeInfo = LAB_INFO[currentLab] || LAB_INFO["1"];
+  setTxt("labTitle", activeInfo.title);
+  setTxt("labDesc", activeInfo.desc);
+}
+
 const API = "https://findguard-api-production.up.railway.app";
 let currentLab = "1";
 let adminData = { students: [], logs: [], findings: [] };
@@ -772,22 +1045,16 @@ function appendStyledLine(container, text, color = "#e2e8f0", bold = false) {
 }
 
 function renderHelpMenu() {
+  const t = UI_I18N[getLang()];
   const termLog = document.getElementById("termLog");
   const head = document.createElement("div");
   head.className = "term-line";
   head.style.color = "#fde047";
   head.style.fontWeight = "700";
-  head.textContent = "Amri zinazotumika (andika amri pekee):";
+  head.textContent = t.helpHead;
   termLog.appendChild(head);
 
-  const items = [
-    { cmd: "msaada", desc: "Onyesha orodha ya amri zote" },
-    { cmd: "hali", desc: "Angalia hali ya session na ujumbe wa Admin" },
-    { cmd: "chunguza [hoja]", desc: "Tuma uchunguzi kwenye labu ya sasa (mfano: chunguza muundo)" },
-    { cmd: "futa", desc: "Safisha skrini ya terminal" }
-  ];
-
-  items.forEach((item) => {
+  t.helpItems.forEach((item) => {
     const line = document.createElement("div");
     line.className = "term-help-row";
 
@@ -858,7 +1125,7 @@ function selectLab(labNum) {
   document.getElementById("labTitle").textContent = info.title;
   document.getElementById("labDesc").textContent = info.desc;
   document.getElementById("termLog").innerHTML = "";
-  writeTerm(`Umeingia ${info.title}. Andika 'msaada' kuanza uchunguzi.`, "#4ade80");
+  writeTerm(UI_I18N[getLang()].enteredLab(info.title), "#4ade80");
   document.getElementById("termInput").focus();
 }
 
@@ -889,7 +1156,16 @@ async function refreshView() {
   const res = await apiReq("/api/v1/lab/session", "GET");
   if (res.status !== 200 || !res.data.user) {
     setToken("");
-    refreshView();
+    document.getElementById("langSwBtn").addEventListener("click", () => {
+  applyLanguage("sw");
+  if (document.getElementById("adminArea") && !document.getElementById("adminArea").classList.contains("hidden")) renderAdmin();
+});
+document.getElementById("langEnBtn").addEventListener("click", () => {
+  applyLanguage("en");
+  if (document.getElementById("adminArea") && !document.getElementById("adminArea").classList.contains("hidden")) renderAdmin();
+});
+applyLanguage(getLang());
+refreshView();
     return;
   }
 
@@ -995,7 +1271,7 @@ document.getElementById("termForm").addEventListener("submit", async (e) => {
     return;
   }
 
-  writeTerm("Amri haijatambulika. Andika 'msaada'.", "#fca5a5");
+  writeTerm(UI_I18N[getLang()].unknownCmd, "#fca5a5");
 });
 
 document.getElementById("studentMsgForm").addEventListener("submit", async (e) => {
@@ -1019,7 +1295,7 @@ document.getElementById("findingForm").addEventListener("submit", async (e) => {
   const res = await apiReq("/api/v1/lab/findings", "POST", { platform, severity, notes });
   if (res.status === 201 || res.status === 200) {
     document.getElementById("findingNotes").value = "";
-    alert("Ripoti imetumwa vizuri.");
+    alert(UI_I18N[getLang()].reportSentAlert);
   }
 });
 
@@ -1092,7 +1368,7 @@ document.getElementById("btnDelete").addEventListener("click", async () => {
   if (!selectedStudentId) return;
   const stu = adminData.students.find(s => String(s.id) === String(selectedStudentId));
   const label = stu ? stu.username : selectedStudentId;
-  if (!confirm(`Una uhakika unataka kumfuta kabisa ${label}? Atalazimika kujisajili (Sign Up) upya.`)) return;
+  if (!confirm(UI_I18N[getLang()].deleteConfirm(label))) return;
   const deletedId = selectedStudentId;
   const res = await apiReq("/api/v1/admin/student/action", "POST", { studentId: selectedStudentId, action: "DELETE" });
   if (res.status === 200) {
