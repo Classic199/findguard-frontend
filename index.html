@@ -1422,9 +1422,10 @@ async function loadAdmin() {
 document.getElementById("refreshAdminBtn").addEventListener("click", loadAdmin);
 
 refreshView();
-/* ===== KSL_I18N_V2_START ===== */
-(() => {
-  const DICT = {
+/* ===== KSL_I18N_CLEAN_START ===== */
+(function () {
+  const LANG_KEY = "ksl_lang";
+  const TEXTS = {
     sw: {
       loginPrompt: "Ingia au fungua akaunti ili kuanza mazoezi ya maabara.",
       logout: "Toka (Log Out)",
@@ -1525,25 +1526,25 @@ refreshView();
     }
   };
 
-  function currentLang() {
-    return localStorage.getItem("ksl_lang") === "en" ? "en" : "sw";
-  }
+  window.getLang = function () {
+    return localStorage.getItem(LANG_KEY) === "en" ? "en" : "sw";
+  };
 
-  function setTextById(id, txt) {
+  function setT(id, val) {
     const el = document.getElementById(id);
-    if (el) el.textContent = txt;
+    if (el) el.textContent = val;
   }
 
-  function setPhById(id, txt) {
+  function setP(id, val) {
     const el = document.getElementById(id);
-    if (el) el.placeholder = txt;
+    if (el) el.placeholder = val;
   }
 
-  function runLang(lang) {
+  window.applyLanguage = function (lang) {
     const mode = lang === "en" ? "en" : "sw";
-    localStorage.setItem("ksl_lang", mode);
+    localStorage.setItem(LANG_KEY, mode);
     document.documentElement.lang = mode;
-    const d = DICT[mode];
+    const d = TEXTS[mode];
 
     const swBtn = document.getElementById("langSwBtn");
     const enBtn = document.getElementById("langEnBtn");
@@ -1556,16 +1557,16 @@ refreshView();
       LAB_INFO["3"] = { title: d.lab3Title, desc: d.lab3Desc };
       const cur = String(typeof currentLab !== "undefined" ? currentLab : "1");
       const info = LAB_INFO[cur] || LAB_INFO["1"];
-      setTextById("labTitle", info.title);
-      setTextById("labDesc", info.desc);
+      setT("labTitle", info.title);
+      setT("labDesc", info.desc);
     }
 
     if (!localStorage.getItem("ksl_token")) {
-      setTextById("sessionInfo", d.loginPrompt);
+      setT("sessionInfo", d.loginPrompt);
     }
-    setTextById("logoutBtn", d.logout);
-    setTextById("tabLogin", d.tabLogin);
-    setTextById("tabSignup", d.tabSignup);
+    setT("logoutBtn", d.logout);
+    setT("tabLogin", d.tabLogin);
+    setT("tabSignup", d.tabSignup);
 
     const lLabels = document.querySelectorAll("#loginForm label.muted");
     if (lLabels[0]) lLabels[0].textContent = d.emailLbl;
@@ -1608,7 +1609,7 @@ refreshView();
       if (m) m.textContent = d.lab3Sub;
     }
 
-    setPhById("termInput", d.termPh);
+    setP("termInput", d.termPh);
     const tBtn = document.querySelector("#termForm button[type=submit]");
     if (tBtn) tBtn.textContent = d.send;
 
@@ -1620,7 +1621,7 @@ refreshView();
       if (h3) h3.textContent = d.askTitle;
       if (p) p.textContent = d.askDesc;
     }
-    setPhById("studentMsgInput", d.stuMsgPh);
+    setP("studentMsgInput", d.stuMsgPh);
     const qBtn = document.querySelector("#studentMsgForm button[type=submit]");
     if (qBtn) qBtn.textContent = d.sendQ;
 
@@ -1634,7 +1635,7 @@ refreshView();
       if (fLabels[1]) fLabels[1].textContent = d.sevLbl;
       if (fLabels[2]) fLabels[2].textContent = d.notesLbl;
     }
-    setPhById("findingNotes", d.notesPh);
+    setP("findingNotes", d.notesPh);
     const fBtn = document.querySelector("#findingForm button[type=submit]");
     if (fBtn) fBtn.textContent = d.sendFind;
 
@@ -1646,14 +1647,14 @@ refreshView();
       const h3s = admCard.querySelectorAll("h3");
       if (h3s[0]) h3s[0].textContent = d.stuListTitle;
     }
-    setTextById("refreshAdminBtn", d.refresh);
-    setPhById("filterIpInput", d.ipPh);
+    setT("refreshAdminBtn", d.refresh);
+    setP("filterIpInput", d.ipPh);
 
-    setTextById("btnActivate", d.act);
-    setTextById("btnSuspend", d.susp);
-    setTextById("btnBlock", d.blk);
-    setTextById("btnReset", d.rst);
-    setTextById("btnDelete", d.del);
+    setT("btnActivate", d.act);
+    setT("btnSuspend", d.susp);
+    setT("btnBlock", d.blk);
+    setT("btnReset", d.rst);
+    setT("btnDelete", d.del);
 
     const selCard = document.getElementById("selectedStudentCard");
     if (selCard) {
@@ -1662,7 +1663,7 @@ refreshView();
       const h3s = selCard.querySelectorAll("h3");
       if (h3s[1]) h3s[1].textContent = d.stuActTitle;
     }
-    setPhById("adminMsgInput", d.admMsgPh);
+    setP("adminMsgInput", d.admMsgPh);
     const mBtn = document.querySelector("#adminMsgForm button[type=submit]");
     if (mBtn) mBtn.textContent = d.sendStuMsg;
 
@@ -1679,22 +1680,41 @@ refreshView();
       const h3 = stCard.querySelector("h3");
       if (h3) h3.textContent = d.streamTitle;
     }
+  };
 
-    const adminArea = document.getElementById("adminArea");
-    if (typeof renderAdmin === "function" && adminArea && !adminArea.classList.contains("hidden")) {
-      renderAdmin();
-    }
-  }
-
-  window.addEventListener("DOMContentLoaded", () => {
+  function bindLangSwitch() {
     const swBtn = document.getElementById("langSwBtn");
     const enBtn = document.getElementById("langEnBtn");
-    if (swBtn) swBtn.addEventListener("click", () => runLang("sw"));
-    if (enBtn) enBtn.addEventListener("click", () => runLang("en"));
-    runLang(currentLang());
-  });
+    if (swBtn && !swBtn.dataset.bound) {
+      swBtn.dataset.bound = "1";
+      swBtn.addEventListener("click", function () {
+        window.applyLanguage("sw");
+        if (typeof renderAdmin === "function") {
+          const adm = document.getElementById("adminArea");
+          if (adm && !adm.classList.contains("hidden")) renderAdmin();
+        }
+      });
+    }
+    if (enBtn && !enBtn.dataset.bound) {
+      enBtn.dataset.bound = "1";
+      enBtn.addEventListener("click", function () {
+        window.applyLanguage("en");
+        if (typeof renderAdmin === "function") {
+          const adm = document.getElementById("adminArea");
+          if (adm && !adm.classList.contains("hidden")) renderAdmin();
+        }
+      });
+    }
+    window.applyLanguage(window.getLang());
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindLangSwitch);
+  } else {
+    bindLangSwitch();
+  }
 })();
-/* ===== KSL_I18N_V2_END ===== */
+/* ===== KSL_I18N_CLEAN_END ===== */
 </script>
 </body>
 </html>
