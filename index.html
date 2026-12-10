@@ -735,6 +735,7 @@
         <button id="btnSuspend" class="warn" type="button">Simamisha Labu (SUSPEND)</button>
         <button id="btnBlock" class="danger" type="button">Zuia / Block</button>
         <button id="btnReset" class="secondary" type="button">Anzisha Mwanzo (RESET)</button>
+        <button id="btnDelete" class="danger" type="button">Futa Mwanafunzi (DELETE)</button>
       </div>
 
       <form id="adminMsgForm" style="margin-top:14px;">
@@ -1099,6 +1100,20 @@ document.getElementById("btnActivate").addEventListener("click", () => sendStude
 document.getElementById("btnSuspend").addEventListener("click", () => sendStudentAction("SUSPEND"));
 document.getElementById("btnBlock").addEventListener("click", () => sendStudentAction("BLOCK"));
 document.getElementById("btnReset").addEventListener("click", () => sendStudentAction("RESET"));
+document.getElementById("btnDelete").addEventListener("click", async () => {
+  if (!selectedStudentId) return;
+  const stu = adminData.students.find(s => String(s.id) === String(selectedStudentId));
+  const label = stu ? stu.username : selectedStudentId;
+  if (!confirm(`Una uhakika unataka kumfuta kabisa ${label}? Atalazimika kujisajili (Sign Up) upya.`)) return;
+  const deletedId = selectedStudentId;
+  const res = await apiReq("/api/v1/admin/student/action", "POST", { studentId: selectedStudentId, action: "DELETE" });
+  if (res.status === 200) {
+    if (String(selectedStudentId) === String(deletedId)) {
+      selectedStudentId = "";
+    }
+    loadAdmin();
+  }
+});
 
 document.getElementById("adminMsgForm").addEventListener("submit", async (e) => {
   e.preventDefault();
