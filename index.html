@@ -1156,19 +1156,15 @@ async function refreshView() {
     setToken("");
     document.getElementById("langSwBtn").addEventListener("click", () => {
   applyLanguage("sw");
-  if (document.getElementById("adminArea") && !document.getElementById("adminArea").classList.contains("hidden")) renderAdmin();
+  if (typeof renderAdmin === "function" && !document.getElementById("adminArea").classList.contains("hidden")) {
+    renderAdmin();
+  }
 });
 document.getElementById("langEnBtn").addEventListener("click", () => {
   applyLanguage("en");
-  if (document.getElementById("adminArea") && !document.getElementById("adminArea").classList.contains("hidden")) renderAdmin();
-});
-document.getElementById("langSwBtn").addEventListener("click", () => {
-  applyLanguage("sw");
-  if (document.getElementById("adminArea") && !document.getElementById("adminArea").classList.contains("hidden")) renderAdmin();
-});
-document.getElementById("langEnBtn").addEventListener("click", () => {
-  applyLanguage("en");
-  if (document.getElementById("adminArea") && !document.getElementById("adminArea").classList.contains("hidden")) renderAdmin();
+  if (typeof renderAdmin === "function" && !document.getElementById("adminArea").classList.contains("hidden")) {
+    renderAdmin();
+  }
 });
 applyLanguage(getLang());
 document.getElementById("langSwBtn").addEventListener("click", () => {
