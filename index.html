@@ -1422,6 +1422,279 @@ async function loadAdmin() {
 document.getElementById("refreshAdminBtn").addEventListener("click", loadAdmin);
 
 refreshView();
+/* ===== KSL_I18N_V2_START ===== */
+(() => {
+  const DICT = {
+    sw: {
+      loginPrompt: "Ingia au fungua akaunti ili kuanza mazoezi ya maabara.",
+      logout: "Toka (Log Out)",
+      tabLogin: "Ingia",
+      tabSignup: "Jisajili Mwanafunzi",
+      emailLbl: "Barua pepe (Email)",
+      passLbl: "Nenosiri",
+      loginSubmit: "Ingia Kwenye Labu",
+      userLbl: "Jina la mtumiaji (Username)",
+      signupSubmit: "Fungua Akaunti",
+      chooseLabTitle: "Chagua Labu Yako",
+      chooseLabDesc: "Bonyeza labu unayotaka kufanyia kazi. Maelezo na terminal yake vitafunguka hapo hapo.",
+      lab1Title: "Labu 1 · CRITICAL",
+      lab1Sub: "Uchunguzi wa mfumo na logic",
+      lab2Title: "Labu 2 · HIGH",
+      lab2Sub: "Uchunguzi wa idhini na muktadha",
+      lab3Title: "Labu 3 · MEDIUM",
+      lab3Sub: "Uchunguzi wa hatua za mchakato",
+      lab1Desc: "Lengo: Chunguza muundo wa mfumo wa ndani na utafute udhaifu wa logic wa kiwango cha CRITICAL. Andika 'msaada' kuanza.",
+      lab2Desc: "Lengo: Chunguza jinsi mfumo unavyodhibiti kumbukumbu kulingana na muktadha wa mtumiaji.",
+      lab3Desc: "Lengo: Chunguza mtiririko wa hatua na uthibitisho wa hatua kabla ya kukamilisha mchakato.",
+      termPh: "Andika: msaada au hali au chunguza muundo",
+      send: "Tuma",
+      askTitle: "Uliza Admin / Ujumbe wa Mwalimu",
+      askDesc: "Ukikwama sehemu yoyote kwenye labu, muulize Admin hapa au angalia maelekezo aliyokutumia.",
+      stuMsgPh: "Mfano: Bwana Admin hapa hatua ya 2 nimeshindwa, naelekeze...",
+      sendQ: "Tuma Swali Kwa Admin",
+      findTitle: "Wasilisha Ripoti ya Udhaifu (Finding)",
+      labLbl: "Labu",
+      sevLbl: "Kiwango",
+      notesLbl: "Maelezo mafupi ya ulichogundua",
+      notesPh: "Eleza hatua ulizochunguza na udhaifu uliouona...",
+      sendFind: "Tuma Ripoti",
+      adminTitle: "Kituo cha Uongozi cha Admin",
+      refresh: "Sasisha Data",
+      ipPh: "Chuja logs kwa IP (mfano: 196.249.)",
+      stuListTitle: "Wanafunzi Walioingia (Bonyeza Mwanafunzi Kumkagua)",
+      act: "Rudisha Hali (ACTIVE)",
+      susp: "Simamisha Labu (SUSPEND)",
+      blk: "Zuia / Block",
+      rst: "Anzisha Mwanzo (RESET)",
+      del: "Futa Mwanafunzi (DELETE)",
+      admMsgLbl: "Tuma Ujumbe / Maelekezo Moja Kwa Moja Kwenye Terminal Yake",
+      admMsgPh: "Mfano: Jaribu kuchunguza muktadha wa hatua ya 2...",
+      sendStuMsg: "Tuma Ujumbe Kwa Mwanafunzi",
+      stuActTitle: "Ujumbe na Logs za Mwanafunzi Huyu",
+      globalTitle: "Ripoti Zilizowasilishwa na Logs za Mfumo",
+      streamTitle: "Majibu ya Mfumo"
+    },
+    en: {
+      loginPrompt: "Sign in or create an account to start hands-on lab exercises.",
+      logout: "Log Out",
+      tabLogin: "Sign In",
+      tabSignup: "Student Sign Up",
+      emailLbl: "Email Address",
+      passLbl: "Password",
+      loginSubmit: "Enter Lab",
+      userLbl: "Username",
+      signupSubmit: "Create Account",
+      chooseLabTitle: "Choose Your Lab",
+      chooseLabDesc: "Select the lab you want to work on. Its description and terminal will open right away.",
+      lab1Title: "Lab 1 · CRITICAL",
+      lab1Sub: "System internals & logic analysis",
+      lab2Title: "Lab 2 · HIGH",
+      lab2Sub: "Authorization & context inspection",
+      lab3Title: "Lab 3 · MEDIUM",
+      lab3Sub: "Workflow & step verification",
+      lab1Desc: "Goal: Inspect internal system structure and find CRITICAL logic flaws. Type 'msaada' or 'help' to start.",
+      lab2Desc: "Goal: Inspect how memory/state access is controlled across user contexts.",
+      lab3Desc: "Goal: Inspect workflow stages and step validation before completion.",
+      termPh: "Type: msaada/help, hali/status, or chunguza/probe muundo",
+      send: "Send",
+      askTitle: "Ask Admin / Instructor Messages",
+      askDesc: "Stuck anywhere in a lab? Ask Admin here or check guidance sent to you.",
+      stuMsgPh: "Example: Admin, I am stuck on step 2, please guide me...",
+      sendQ: "Send Question to Admin",
+      findTitle: "Submit Vulnerability Report (Finding)",
+      labLbl: "Lab",
+      sevLbl: "Severity",
+      notesLbl: "Summary of what you found",
+      notesPh: "Describe the steps you tested and the issue you observed...",
+      sendFind: "Submit Report",
+      adminTitle: "Admin Command Center",
+      refresh: "Refresh Data",
+      ipPh: "Filter logs by IP (e.g. 196.249.)",
+      stuListTitle: "Active Students (Click a Student to Inspect)",
+      act: "Set ACTIVE",
+      susp: "SUSPEND Lab",
+      blk: "BLOCK User",
+      rst: "RESET Progress",
+      del: "DELETE Student",
+      admMsgLbl: "Send Direct Message / Guidance to Student Terminal",
+      admMsgPh: "Example: Try inspecting the context on step 2...",
+      sendStuMsg: "Send Message to Student",
+      stuActTitle: "Student Messages & Activity Logs",
+      globalTitle: "Submitted Reports & System Logs",
+      streamTitle: "System Responses"
+    }
+  };
+
+  function currentLang() {
+    return localStorage.getItem("ksl_lang") === "en" ? "en" : "sw";
+  }
+
+  function setTextById(id, txt) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  }
+
+  function setPhById(id, txt) {
+    const el = document.getElementById(id);
+    if (el) el.placeholder = txt;
+  }
+
+  function runLang(lang) {
+    const mode = lang === "en" ? "en" : "sw";
+    localStorage.setItem("ksl_lang", mode);
+    document.documentElement.lang = mode;
+    const d = DICT[mode];
+
+    const swBtn = document.getElementById("langSwBtn");
+    const enBtn = document.getElementById("langEnBtn");
+    if (swBtn) swBtn.classList.toggle("active-lang", mode === "sw");
+    if (enBtn) enBtn.classList.toggle("active-lang", mode === "en");
+
+    if (typeof LAB_INFO !== "undefined") {
+      LAB_INFO["1"] = { title: d.lab1Title, desc: d.lab1Desc };
+      LAB_INFO["2"] = { title: d.lab2Title, desc: d.lab2Desc };
+      LAB_INFO["3"] = { title: d.lab3Title, desc: d.lab3Desc };
+      const cur = String(typeof currentLab !== "undefined" ? currentLab : "1");
+      const info = LAB_INFO[cur] || LAB_INFO["1"];
+      setTextById("labTitle", info.title);
+      setTextById("labDesc", info.desc);
+    }
+
+    if (!localStorage.getItem("ksl_token")) {
+      setTextById("sessionInfo", d.loginPrompt);
+    }
+    setTextById("logoutBtn", d.logout);
+    setTextById("tabLogin", d.tabLogin);
+    setTextById("tabSignup", d.tabSignup);
+
+    const lLabels = document.querySelectorAll("#loginForm label.muted");
+    if (lLabels[0]) lLabels[0].textContent = d.emailLbl;
+    if (lLabels[1]) lLabels[1].textContent = d.passLbl;
+    const lBtn = document.querySelector("#loginForm button[type=submit]");
+    if (lBtn) lBtn.textContent = d.loginSubmit;
+
+    const sLabels = document.querySelectorAll("#signupForm label.muted");
+    if (sLabels[0]) sLabels[0].textContent = d.userLbl;
+    if (sLabels[1]) sLabels[1].textContent = d.emailLbl;
+    if (sLabels[2]) sLabels[2].textContent = d.passLbl;
+    const sBtn = document.querySelector("#signupForm button[type=submit]");
+    if (sBtn) sBtn.textContent = d.signupSubmit;
+
+    const stuCard = document.querySelector("#studentArea .card");
+    if (stuCard) {
+      const h2 = stuCard.querySelector("h2");
+      const sub = stuCard.querySelector("h2 + .muted");
+      if (h2) h2.textContent = d.chooseLabTitle;
+      if (sub) sub.textContent = d.chooseLabDesc;
+    }
+
+    const labBtns = document.querySelectorAll(".lab-btn");
+    if (labBtns[0]) {
+      const b = labBtns[0].querySelector("b");
+      const m = labBtns[0].querySelector(".muted");
+      if (b) b.textContent = d.lab1Title;
+      if (m) m.textContent = d.lab1Sub;
+    }
+    if (labBtns[1]) {
+      const b = labBtns[1].querySelector("b");
+      const m = labBtns[1].querySelector(".muted");
+      if (b) b.textContent = d.lab2Title;
+      if (m) m.textContent = d.lab2Sub;
+    }
+    if (labBtns[2]) {
+      const b = labBtns[2].querySelector("b");
+      const m = labBtns[2].querySelector(".muted");
+      if (b) b.textContent = d.lab3Title;
+      if (m) m.textContent = d.lab3Sub;
+    }
+
+    setPhById("termInput", d.termPh);
+    const tBtn = document.querySelector("#termForm button[type=submit]");
+    if (tBtn) tBtn.textContent = d.send;
+
+    const inbox = document.getElementById("studentInbox");
+    const askCard = inbox ? inbox.closest(".card") : null;
+    if (askCard) {
+      const h3 = askCard.querySelector("h3");
+      const p = askCard.querySelector(".muted");
+      if (h3) h3.textContent = d.askTitle;
+      if (p) p.textContent = d.askDesc;
+    }
+    setPhById("studentMsgInput", d.stuMsgPh);
+    const qBtn = document.querySelector("#studentMsgForm button[type=submit]");
+    if (qBtn) qBtn.textContent = d.sendQ;
+
+    const fForm = document.getElementById("findingForm");
+    const fCard = fForm ? fForm.closest(".card") : null;
+    if (fCard) {
+      const h3 = fCard.querySelector("h3");
+      if (h3) h3.textContent = d.findTitle;
+      const fLabels = fCard.querySelectorAll("label.muted");
+      if (fLabels[0]) fLabels[0].textContent = d.labLbl;
+      if (fLabels[1]) fLabels[1].textContent = d.sevLbl;
+      if (fLabels[2]) fLabels[2].textContent = d.notesLbl;
+    }
+    setPhById("findingNotes", d.notesPh);
+    const fBtn = document.querySelector("#findingForm button[type=submit]");
+    if (fBtn) fBtn.textContent = d.sendFind;
+
+    const admSum = document.getElementById("adminSummary");
+    const admCard = admSum ? admSum.closest(".card") : null;
+    if (admCard) {
+      const h2 = admCard.querySelector("h2");
+      if (h2) h2.textContent = d.adminTitle;
+      const h3s = admCard.querySelectorAll("h3");
+      if (h3s[0]) h3s[0].textContent = d.stuListTitle;
+    }
+    setTextById("refreshAdminBtn", d.refresh);
+    setPhById("filterIpInput", d.ipPh);
+
+    setTextById("btnActivate", d.act);
+    setTextById("btnSuspend", d.susp);
+    setTextById("btnBlock", d.blk);
+    setTextById("btnReset", d.rst);
+    setTextById("btnDelete", d.del);
+
+    const selCard = document.getElementById("selectedStudentCard");
+    if (selCard) {
+      const lbl = selCard.querySelector("#adminMsgForm label.muted");
+      if (lbl) lbl.textContent = d.admMsgLbl;
+      const h3s = selCard.querySelectorAll("h3");
+      if (h3s[1]) h3s[1].textContent = d.stuActTitle;
+    }
+    setPhById("adminMsgInput", d.admMsgPh);
+    const mBtn = document.querySelector("#adminMsgForm button[type=submit]");
+    if (mBtn) mBtn.textContent = d.sendStuMsg;
+
+    const gBox = document.getElementById("adminGlobalBox");
+    const gCard = gBox ? gBox.closest(".card") : null;
+    if (gCard) {
+      const h3 = gCard.querySelector("h3");
+      if (h3) h3.textContent = d.globalTitle;
+    }
+
+    const stBox = document.getElementById("streamBox");
+    const stCard = stBox ? stBox.closest(".card") : null;
+    if (stCard) {
+      const h3 = stCard.querySelector("h3");
+      if (h3) h3.textContent = d.streamTitle;
+    }
+
+    const adminArea = document.getElementById("adminArea");
+    if (typeof renderAdmin === "function" && adminArea && !adminArea.classList.contains("hidden")) {
+      renderAdmin();
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const swBtn = document.getElementById("langSwBtn");
+    const enBtn = document.getElementById("langEnBtn");
+    if (swBtn) swBtn.addEventListener("click", () => runLang("sw"));
+    if (enBtn) enBtn.addEventListener("click", () => runLang("en"));
+    runLang(currentLang());
+  });
+})();
+/* ===== KSL_I18N_V2_END ===== */
 </script>
 </body>
 </html>
