@@ -504,6 +504,41 @@
 
     /* ===== SELECTION ===== */
     ::selection { background: rgba(56,189,248,.35); color: #fff; }
+  
+    /* ===== TERMINAL UPGRADE ===== */
+    .term-line {
+      display: block;
+      padding: 3px 0;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.08);
+      word-break: break-word;
+    }
+    .term-line:last-child { border-bottom: none; }
+    .term-cmd-chip {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+    .term-help-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px 10px;
+      padding: 5px 8px;
+      margin: 4px 0;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.75);
+      border-left: 3px solid #facc15;
+    }
+    .term-help-desc {
+      color: #cbd5e1;
+      font-size: 12px;
+    }
+
   </style>
 </head>
 <body>
@@ -727,16 +762,67 @@ function detectLineColor(text, fallbackColor) {
   return fallbackColor || "#e2e8f0";
 }
 
+function appendStyledLine(container, text, color = "#e2e8f0", bold = false) {
+  const row = document.createElement("div");
+  row.className = "term-line";
+  row.style.color = color;
+  if (bold) row.style.fontWeight = "700";
+  row.textContent = text;
+  container.appendChild(row);
+}
+
+function renderHelpMenu() {
+  const termLog = document.getElementById("termLog");
+  const head = document.createElement("div");
+  head.className = "term-line";
+  head.style.color = "#fde047";
+  head.style.fontWeight = "700";
+  head.textContent = "Amri zinazotumika (andika amri pekee):";
+  termLog.appendChild(head);
+
+  const items = [
+    { cmd: "msaada", desc: "Onyesha orodha ya amri zote" },
+    { cmd: "hali", desc: "Angalia hali ya session na ujumbe wa Admin" },
+    { cmd: "chunguza [hoja]", desc: "Tuma uchunguzi kwenye labu ya sasa (mfano: chunguza muundo)" },
+    { cmd: "futa", desc: "Safisha skrini ya terminal" }
+  ];
+
+  items.forEach((item) => {
+    const line = document.createElement("div");
+    line.className = "term-help-row";
+
+    const badge = document.createElement("span");
+    badge.className = "term-cmd-chip";
+    badge.textContent = item.cmd;
+
+    const sep = document.createElement("span");
+    sep.style.color = "#64748b";
+    sep.textContent = "—";
+
+    const desc = document.createElement("span");
+    desc.className = "term-help-desc";
+    desc.textContent = item.desc;
+
+    line.appendChild(badge);
+    line.appendChild(sep);
+    line.appendChild(desc);
+    termLog.appendChild(line);
+  });
+
+  termLog.scrollTop = termLog.scrollHeight;
+}
+
 function writeTerm(text, color = "#e2e8f0") {
   const termLog = document.getElementById("termLog");
-  const line = document.createElement("div");
-  const finalColor = detectLineColor(text, color);
-  line.style.color = finalColor;
-  if (finalColor === "#ff4d4f") {
-    line.style.fontWeight = "700";
-  }
-  line.textContent = text;
-  termLog.appendChild(line);
+  const rawStr = String(text ?? "");
+  const lines = rawStr.split("\n");
+
+  lines.forEach((part) => {
+    const finalColor = detectLineColor(part, color);
+    const isBold = finalColor === "#ff4d4f" || /^lab>/i.test(part.trim());
+    appendStyledLine(termLog, part, finalColor, isBold);
+  });
+
   termLog.scrollTop = termLog.scrollHeight;
 }
 
@@ -869,13 +955,7 @@ document.getElementById("termForm").addEventListener("submit", async (e) => {
   const cmd = parts[0].toLowerCase();
 
   if (cmd === "msaada" || cmd === "help") {
-    writeTerm([
-      "Amri rahisi:",
-      "  msaada             - Onyesha amri hizi",
-      "  hali               - Angalia hali ya session na ujumbe wa Admin",
-      "  chunguza [hoja]    - Tuma uchunguzi kwenye labu ya sasa",
-      "  futa               - Safisha skrini ya terminal"
-    ].join("\n"), "#fde047");
+    renderHelpMenu();
     return;
   }
 
