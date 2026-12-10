@@ -1716,5 +1716,92 @@ refreshView();
 })();
 /* ===== KSL_I18N_CLEAN_END ===== */
 </script>
+
+<script>
+(function() {
+  if (window.khalidsecAutoPollInstalled) return;
+  window.khalidsecAutoPollInstalled = true;
+
+  let lastSig = "";
+  let timer = null;
+
+  function getAuthToken() {
+    try {
+      return (
+        localStorage.getItem("token") ||
+        localStorage.getItem("findguard_token") ||
+        localStorage.getItem("authToken") ||
+        sessionStorage.getItem("token") ||
+        ""
+      );
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function extractMessages(payload) {
+    if (!payload) return [];
+    const data = payload.data || payload;
+    if (Array.isArray(data.messages)) return data.messages;
+    if (data.workspace && Array.isArray(data.workspace.messages)) return data.workspace.messages;
+    if (Array.isArray(payload.messages)) return payload.messages;
+    return [];
+  }
+
+  async function pollLabMessagesOnce() {
+    if (document.hidden) return;
+    const token = getAuthToken();
+    if (!token) return;
+    if (typeof renderStudentMessages !== "function") return;
+
+    try {
+      let resData = null;
+      if (typeof apiReq === "function") {
+        resData = await apiReq("/api/v1/lab/session", "GET");
+      } else {
+        const resp = await fetch("/api/v1/lab/session", {
+          headers: { Authorization: "Bearer " + token }
+        });
+        if (!resp.ok) return;
+        resData = await resp.json();
+      }
+
+      const msgs = extractMessages(resData);
+      const sig = JSON.stringify(
+        msgs.map((m) => [m.id || "", m.from || "", m.senderRole || "", m.text || "", m.createdAt || ""])
+      );
+
+      if (sig !== lastSig) {
+        lastSig = sig;
+        renderStudentMessages(msgs);
+      }
+    } catch (_) {
+      // Kimya kimya bila kuvuruga UI au terminal
+    }
+  }
+
+  function startAutoPoll() {
+    if (timer) clearInterval(timer);
+    pollLabMessagesOnce();
+    timer = setInterval(pollLabMessagesOnce, 8000);
+    window.khalidsecAutoPollTimer = timer;
+  }
+
+  document.addEventListener("visibilitychange", function() {
+    if (!document.hidden) {
+      pollLabMessagesOnce();
+    }
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function() {
+      setTimeout(startAutoPoll, 1500);
+    });
+  } else {
+    setTimeout(startAutoPoll, 1500);
+  }
+})();
+</script>
+
 </body>
 </html>
