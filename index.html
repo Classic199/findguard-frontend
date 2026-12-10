@@ -768,7 +768,6 @@ const UI_I18N = {
     notesPlaceholder: "Eleza hatua ulizochunguza na udhaifu uliouona...",
     sendFindingBtn: "Tuma Ripoti",
     adminTitle: "Kituo cha Uongozi cha Admin",
-    adminLoading: "Inapakia data...",
     refreshBtn: "Sasisha Data",
     ipFilterPlaceholder: "Chuja logs kwa IP (mfano: 196.249.)",
     studentsListTitle: "Wanafunzi Walioingia (Bonyeza Mwanafunzi Kumkagua)",
@@ -829,7 +828,6 @@ const UI_I18N = {
     notesPlaceholder: "Describe the steps you tested and the issue you observed...",
     sendFindingBtn: "Submit Report",
     adminTitle: "Admin Command Center",
-    adminLoading: "Loading data...",
     refreshBtn: "Refresh Data",
     ipFilterPlaceholder: "Filter logs by IP (e.g. 196.249.)",
     studentsListTitle: "Active Students (Click a Student to Inspect)",
@@ -1157,6 +1155,23 @@ async function refreshView() {
   if (res.status !== 200 || !res.data.user) {
     setToken("");
     document.getElementById("langSwBtn").addEventListener("click", () => {
+  applyLanguage("sw");
+  if (document.getElementById("adminArea") && !document.getElementById("adminArea").classList.contains("hidden")) renderAdmin();
+});
+document.getElementById("langEnBtn").addEventListener("click", () => {
+  applyLanguage("en");
+  if (document.getElementById("adminArea") && !document.getElementById("adminArea").classList.contains("hidden")) renderAdmin();
+});
+document.getElementById("langSwBtn").addEventListener("click", () => {
+  applyLanguage("sw");
+  if (document.getElementById("adminArea") && !document.getElementById("adminArea").classList.contains("hidden")) renderAdmin();
+});
+document.getElementById("langEnBtn").addEventListener("click", () => {
+  applyLanguage("en");
+  if (document.getElementById("adminArea") && !document.getElementById("adminArea").classList.contains("hidden")) renderAdmin();
+});
+applyLanguage(getLang());
+document.getElementById("langSwBtn").addEventListener("click", () => {
   applyLanguage("sw");
   if (document.getElementById("adminArea") && !document.getElementById("adminArea").classList.contains("hidden")) renderAdmin();
 });
