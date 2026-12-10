@@ -1116,6 +1116,7 @@ function renderStudentMessages(messages) {
 
 function selectLab(labNum) {
   currentLab = String(labNum);
+  try { localStorage.setItem("ksl_active_lab", currentLab); } catch (_) {}
   document.querySelectorAll(".lab-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.lab === currentLab);
   });
@@ -1717,26 +1718,62 @@ refreshView();
 /* ===== KSL_I18N_CLEAN_END ===== */
 </script>
 
+
 <script>
 (function() {
-  if (window.khalidsecAutoPollInstalled) return;
-  window.khalidsecAutoPollInstalled = true;
+  if (window.kslLiveSyncInstalled) return;
+  window.kslLiveSyncInstalled = true;
 
-  let lastSig = "";
-  let timer = null;
+  let seenKeys = new Set();
+  let initialized = false;
+  let pollTimer = null;
 
-  function getAuthToken() {
-    try {
-      return (
-        localStorage.getItem("token") ||
-        localStorage.getItem("findguard_token") ||
-        localStorage.getItem("authToken") ||
-        sessionStorage.getItem("token") ||
-        ""
-      );
-    } catch (_) {
-      return "";
+  function msgKey(m) {
+    return [
+      m && m.id != null ? m.id : "",
+      m && m.from ? m.from : "",
+      m && m.senderRole ? m.senderRole : "",
+      m && m.text ? m.text : "",
+      m && m.createdAt ? m.createdAt : ""
+    ].join("|");
+  }
+
+  function printNewMessagesToTerminal(msgs) {
+    if (typeof writeTerm !== "function") return;
+    const termLog = document.getElementById("termLog");
+    if (!termLog) return;
+
+    const currentKeys = new Set();
+    for (const m of msgs) {
+      const k = msgKey(m);
+      currentKeys.add(k);
+      const isIncoming = m && (m.senderRole === "ADMIN" || m.from === "SYSTEM_REVIEW" || m.from === "ADMIN");
+      if (!isIncoming) continue;
+
+      if (!initialized) {
+        seenKeys.add(k);
+      } else if (!seenKeys.has(k)) {
+        seenKeys.add(k);
+        const label = m.from === "SYSTEM_REVIEW" ? "[REVIEW]" : "[ADMIN]";
+        writeTerm(label + " " + (m.text || ""), m.from === "SYSTEM_REVIEW" ? "#38bdf8" : "#4ade80");
+      }
     }
+
+    for (const oldKey of Array.from(seenKeys)) {
+      if (!currentKeys.has(oldKey)) seenKeys.delete(oldKey);
+    }
+    initialized = true;
+  }
+
+  function restoreSavedLab() {
+    try {
+      const saved = localStorage.getItem("ksl_active_lab");
+      if (saved && (saved === "1" || saved === "2" || saved === "3") && typeof selectLab === "function") {
+        if (String(typeof currentLab !== "undefined" ? currentLab : "1") !== saved) {
+          selectLab(saved);
+        }
+      }
+    } catch (_) {}
   }
 
   function extractMessages(payload) {
@@ -1748,57 +1785,43 @@ refreshView();
     return [];
   }
 
-  async function pollLabMessagesOnce() {
+  async function syncSessionOnce() {
     if (document.hidden) return;
-    const token = getAuthToken();
-    if (!token) return;
-    if (typeof renderStudentMessages !== "function") return;
+    const tok = typeof getToken === "function" ? getToken() : "";
+    if (!tok) return;
 
     try {
-      let resData = null;
-      if (typeof apiReq === "function") {
-        resData = await apiReq("/api/v1/lab/session", "GET");
-      } else {
-        const resp = await fetch("/api/v1/lab/session", {
-          headers: { Authorization: "Bearer " + token }
-        });
-        if (!resp.ok) return;
-        resData = await resp.json();
-      }
-
-      const msgs = extractMessages(resData);
-      const sig = JSON.stringify(
-        msgs.map((m) => [m.id || "", m.from || "", m.senderRole || "", m.text || "", m.createdAt || ""])
-      );
-
-      if (sig !== lastSig) {
-        lastSig = sig;
+      const res = typeof apiReq === "function" ? await apiReq("/api/v1/lab/session", "GET") : null;
+      if (!res || res.status !== 200 || !res.data) return;
+      const msgs = extractMessages(res.data);
+      if (typeof renderStudentMessages === "function") {
         renderStudentMessages(msgs);
       }
-    } catch (_) {
-      // Kimya kimya bila kuvuruga UI au terminal
-    }
+      printNewMessagesToTerminal(msgs);
+    } catch (_) {}
   }
 
-  function startAutoPoll() {
-    if (timer) clearInterval(timer);
-    pollLabMessagesOnce();
-    timer = setInterval(pollLabMessagesOnce, 8000);
-    window.khalidsecAutoPollTimer = timer;
+  function startSyncLoop() {
+    restoreSavedLab();
+    syncSessionOnce();
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(syncSessionOnce, 6000);
+    window.kslLiveSyncTimer = pollTimer;
   }
 
   document.addEventListener("visibilitychange", function() {
     if (!document.hidden) {
-      pollLabMessagesOnce();
+      restoreSavedLab();
+      syncSessionOnce();
     }
   });
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function() {
-      setTimeout(startAutoPoll, 1500);
+      setTimeout(startSyncLoop, 800);
     });
   } else {
-    setTimeout(startAutoPoll, 1500);
+    setTimeout(startSyncLoop, 800);
   }
 })();
 </script>
