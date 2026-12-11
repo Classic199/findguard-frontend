@@ -1895,7 +1895,7 @@ refreshView();
     const prevScrollTop = logEl.scrollTop;
 
     const items = chatHistory
-      .filter((it) => !clearedAt || it.ts >= clearedAt)
+      .filter((it) => Boolean(it && it.text))
       .sort((a, b) => a.ts - b.ts);
 
     if (!items.length) {
@@ -1984,8 +1984,8 @@ refreshView();
     if (clearBtn && !clearBtn.dataset.bound) {
       clearBtn.dataset.bound = "1";
       clearBtn.addEventListener("click", function() {
-        clearedAt = Date.now();
-        chatHistory = [];
+        clearedAt = 0;
+          chatHistory = [];
         userScrolledUp = false;
         const targetLog = getLogEl();
         if (targetLog) targetLog.textContent = "bot> Skrini imesafishwa.";
