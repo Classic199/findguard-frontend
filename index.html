@@ -1878,7 +1878,7 @@ refreshView();
       return { text: clean, color: "#4ade80" };
     }
 
-    return { text: "WEWE: " + rawText, color: "#f8fafc" };
+    return { text: "WEWE: " + rawText, color: "#facc15" };
   }
 
   function renderBotTermMessages(msgs) {
@@ -1957,7 +1957,7 @@ refreshView();
         if (typeof apiReq !== "function") return;
 
         input.value = "";
-        appendBotTermLine("WEWE: " + text, "#f8fafc");
+        appendBotTermLine("WEWE: " + text, "#facc15");
 
         try {
           const resp = await apiReq("/api/v1/support/messages", "POST", { text });
