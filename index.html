@@ -1870,16 +1870,14 @@ refreshView();
         ? (/^KHALIDSEC\s*:/i.test(clean) ? clean.replace(/^KHALIDSEC\s*:/i, "KHALIDSEC:") : "KHALIDSEC: " + clean)
         : (/^WEWE\s*:/i.test(clean) ? clean.replace(/^WEWE\s*:/i, "WEWE:") : "WEWE: " + clean);
 
-    const key = role + "|" + normalized;
-    const exists = chatHistory.some((item) => item.key === key);
-    if (!exists) {
-      chatHistory.push({
-        key,
-        role,
-        text: normalized,
-        ts: createdAt ? Date.parse(createdAt) || Date.now() : Date.now()
-      });
-    }
+    const tsVal = createdAt ? (Date.parse(createdAt) || Date.now()) : Date.now();
+        const uid = role + "|" + tsVal + "|" + chatHistory.length + "|" + normalized;
+        chatHistory.push({
+          key: uid,
+          role,
+          text: normalized,
+          ts: tsVal
+        });
   }
 
   function redrawHistory(forceBottom) {
