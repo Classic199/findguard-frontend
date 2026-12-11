@@ -1916,12 +1916,11 @@ refreshView();
       logEl.appendChild(div);
     }
 
-    if (forceBottom || !userScrolledUp) {
-      logEl.scrollTop = logEl.scrollHeight;
-      userScrolledUp = false;
-    } else {
-      logEl.scrollTop = prevScrollTop;
-    }
+    userScrolledUp = false;
+          requestAnimationFrame(() => {
+            logEl.scrollTop = logEl.scrollHeight;
+            setTimeout(() => { logEl.scrollTop = logEl.scrollHeight; }, 30);
+          });
   }
 
   function ingestServerMessages(msgs, forceBottom) {
