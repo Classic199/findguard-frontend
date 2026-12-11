@@ -1827,42 +1827,63 @@ refreshView();
 </script>
 
 
+
 <section id="kslChatSection" class="card" style="margin-top:16px;padding:14px;border-radius:12px;">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
     <div>
-      <h3 style="margin:0;font-size:16px;">Chat na BOT / KHALIDSEC</h3>
-      <div class="muted" style="font-size:12px;">Uliza dhana za cyber security kwa BOT — majibu ya bot yanaanza na BOT: na ya mwalimu yanaanza na KHALIDSEC:</div>
+      <h3 style="margin:0;font-size:16px;">BOT Terminal (Cyber Security Mentor)</h3>
+      <div class="muted" style="font-size:12px;">Majibu ya bot yanaanza na BOT: na ya mwalimu yanaanza na KHALIDSEC:</div>
     </div>
+    <button id="kslBotClearBtn" type="button" style="padding:6px 10px;border-radius:6px;cursor:pointer;font-size:12px;">Futa Skrini</button>
   </div>
-  <div id="kslChatLog" style="max-height:220px;overflow-y:auto;padding:10px;border-radius:8px;background:rgba(15,23,42,0.55);font-size:13px;line-height:1.45;margin-bottom:10px;white-space:pre-wrap;">Hakuna mazungumzo bado.</div>
-  <form id="kslChatForm" style="display:flex;gap:8px;align-items:center;">
-    <input id="kslChatInput" type="text" placeholder="Andika swali lako hapa..." autocomplete="off" style="flex:1;padding:10px 12px;border-radius:8px;" />
-    <button type="submit" style="padding:10px 14px;border-radius:8px;cursor:pointer;">Tuma</button>
+  <div id="kslBotTermLog" style="height:230px;overflow-y:auto;padding:12px;border-radius:8px;background:#070d19;color:#e2e8f0;font-family:monospace;font-size:12.5px;line-height:1.5;margin-bottom:10px;white-space:pre-wrap;border:1px solid rgba(148,163,184,0.2);">bot> Karibu kwenye BOT Terminal. Uliza swali la cyber security hapa...</div>
+  <form id="kslBotTermForm" style="display:flex;gap:8px;align-items:center;">
+    <span style="font-family:monospace;font-weight:bold;color:#38bdf8;">bot&gt;</span>
+    <input id="kslBotTermInput" type="text" placeholder="Andika swali lako kwenye terminal ya bot..." autocomplete="off" style="flex:1;padding:10px 12px;border-radius:8px;font-family:monospace;" />
+    <button type="submit" style="padding:10px 14px;border-radius:8px;cursor:pointer;">Send</button>
   </form>
 </section>
 
 
 <script>
 (function() {
-  if (window.kslChatUiInstalled) return;
-  window.kslChatUiInstalled = true;
+  if (window.kslBotTermInstalled) return;
+  window.kslBotTermInstalled = true;
 
-  function formatChatLine(m) {
-    const rawText = String((m && m.text) || "").trim();
-    if (!rawText) return "";
-    if (m.senderRole === "BOT" || m.from === "BOT" || /^BOT\s*:/i.test(rawText)) {
-      return rawText.startsWith("BOT:") ? rawText : "BOT: " + rawText;
-    }
-    if (m.senderRole === "ADMIN" || m.from === "ADMIN" || /^KHALIDSEC\s*:/i.test(rawText)) {
-      if (m.from === "SYSTEM_REVIEW") return "[REVIEW] " + rawText;
-      return /^KHALIDSEC\s*:/i.test(rawText) ? rawText : "KHALIDSEC: " + rawText;
-    }
-    return "WEWE: " + rawText;
+  let clearedAt = 0;
+
+  function appendBotTermLine(text, color) {
+    const logEl = document.getElementById("kslBotTermLog");
+    if (!logEl || !text) return;
+    const line = document.createElement("div");
+    line.textContent = text;
+    if (color) line.style.color = color;
+    line.style.marginBottom = "6px";
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
   }
 
-  function syncChatBoxFromMessages(msgs) {
+  function formatBotTermMessage(m) {
+    const rawText = String((m && m.text) || "").trim();
+    if (!rawText) return null;
+
+    if (m.senderRole === "BOT" || m.from === "BOT" || /^BOT\s*:/i.test(rawText)) {
+      const clean = /^BOT\s*:/i.test(rawText) ? rawText.replace(/^BOT\s*:/i, "BOT:") : "BOT: " + rawText;
+      return { text: clean, color: "#38bdf8" };
+    }
+
+    if (m.senderRole === "ADMIN" || m.from === "ADMIN" || /^KHALIDSEC\s*:/i.test(rawText)) {
+      if (m.from === "SYSTEM_REVIEW") return null;
+      const clean = /^KHALIDSEC\s*:/i.test(rawText) ? rawText.replace(/^KHALIDSEC\s*:/i, "KHALIDSEC:") : "KHALIDSEC: " + rawText;
+      return { text: clean, color: "#4ade80" };
+    }
+
+    return { text: "WEWE: " + rawText, color: "#f8fafc" };
+  }
+
+  function renderBotTermMessages(msgs) {
     const section = document.getElementById("kslChatSection");
-    const logEl = document.getElementById("kslChatLog");
+    const logEl = document.getElementById("kslBotTermLog");
     const studentArea = document.getElementById("studentArea");
     if (!section || !logEl) return;
 
@@ -1870,10 +1891,24 @@ refreshView();
     const areaHidden = studentArea ? studentArea.classList.contains("hidden") : false;
     section.style.display = (isLoggedIn && !areaHidden) ? "block" : "none";
 
-    const list = Array.isArray(msgs) ? msgs : [];
-    const lines = list.map(formatChatLine).filter(Boolean);
-    logEl.textContent = lines.length ? lines.join("\n\n") : "Hakuna mazungumzo bado.";
-    logEl.scrollTop = logEl.scrollHeight;
+    const list = (Array.isArray(msgs) ? msgs : []).filter((m) => {
+      if (!clearedAt) return true;
+      const ts = m && m.createdAt ? Date.parse(m.createdAt) : 0;
+      return !ts || ts >= clearedAt;
+    });
+
+    const formatted = list.map(formatBotTermMessage).filter(Boolean);
+    if (!formatted.length) {
+      if (!logEl.textContent || logEl.textContent.trim() === "") {
+        logEl.textContent = "bot> Tayari kwa maswali ya cyber security...";
+      }
+      return;
+    }
+
+    logEl.innerHTML = "";
+    for (const item of formatted) {
+      appendBotTermLine(item.text, item.color);
+    }
   }
 
   const origRender = window.renderStudentMessages;
@@ -1881,10 +1916,10 @@ refreshView();
     if (typeof origRender === "function") {
       origRender(msgs);
     }
-    syncChatBoxFromMessages(msgs);
+    renderBotTermMessages(msgs);
   };
 
-  async function refreshChatNow() {
+  async function pullSessionMessages() {
     if (typeof getToken !== "function" || !getToken()) return;
     if (typeof apiReq !== "function") return;
     try {
@@ -1898,35 +1933,53 @@ refreshView();
     } catch (_) {}
   }
 
-  function bindChatForm() {
-    const form = document.getElementById("kslChatForm");
-    const input = document.getElementById("kslChatInput");
-    if (!form || !input || form.dataset.bound) return;
-    form.dataset.bound = "1";
+  function bindBotTerminal() {
+    const form = document.getElementById("kslBotTermForm");
+    const input = document.getElementById("kslBotTermInput");
+    const clearBtn = document.getElementById("kslBotClearBtn");
 
-    form.addEventListener("submit", async function(ev) {
-      ev.preventDefault();
-      const text = input.value.trim();
-      if (!text) return;
-      if (typeof getToken !== "function" || !getToken()) return;
-      if (typeof apiReq !== "function") return;
+    if (clearBtn && !clearBtn.dataset.bound) {
+      clearBtn.dataset.bound = "1";
+      clearBtn.addEventListener("click", function() {
+        clearedAt = Date.now();
+        const logEl = document.getElementById("kslBotTermLog");
+        if (logEl) logEl.textContent = "bot> Skrini imesafishwa.";
+      });
+    }
 
-      input.value = "";
-      try {
-        await apiReq("/api/v1/support/messages", "POST", { text });
-        await refreshChatNow();
-      } catch (_) {}
-    });
+    if (form && input && !form.dataset.bound) {
+      form.dataset.bound = "1";
+      form.addEventListener("submit", async function(ev) {
+        ev.preventDefault();
+        const text = input.value.trim();
+        if (!text) return;
+        if (typeof getToken !== "function" || !getToken()) return;
+        if (typeof apiReq !== "function") return;
+
+        input.value = "";
+        appendBotTermLine("WEWE: " + text, "#f8fafc");
+
+        try {
+          const resp = await apiReq("/api/v1/support/messages", "POST", { text });
+          if (resp && resp.data && resp.data.botReply) {
+            appendBotTermLine(resp.data.botReply, "#38bdf8");
+          }
+          await pullSessionMessages();
+        } catch (_) {
+          appendBotTermLine("BOT: Hitilafu ndogo ya mtandao, jaribu tena.", "#f87171");
+        }
+      });
+    }
   }
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function() {
-      bindChatForm();
-      setTimeout(refreshChatNow, 1000);
+      bindBotTerminal();
+      setTimeout(pullSessionMessages, 1000);
     });
   } else {
-    bindChatForm();
-    setTimeout(refreshChatNow, 1000);
+    bindBotTerminal();
+    setTimeout(pullSessionMessages, 1000);
   }
 })();
 </script>
