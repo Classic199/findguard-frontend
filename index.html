@@ -1855,6 +1855,8 @@ refreshView();
   let clearedAt = 0;
   let chatHistory = [];
   let userScrolledUp = false;
+      let lockedScrollTop = 0;
+      let isSubmittingNewMessage = false;
 
   function getLogEl() {
     return document.getElementById("kslBotTermLog");
@@ -1923,14 +1925,16 @@ refreshView();
       logEl.appendChild(div);
     }
 
-    if (forceBottom && !userScrolledUp) {
+    if (userScrolledUp && !isSubmittingNewMessage) {
+            const targetTop = Math.min(lockedScrollTop || prevScrollTop, Math.max(0, logEl.scrollHeight - logEl.clientHeight));
+            requestAnimationFrame(() => {
+              logEl.scrollTop = targetTop;
+            });
+          } else if (forceBottom || isSubmittingNewMessage || !userScrolledUp) {
             userScrolledUp = false;
             requestAnimationFrame(() => {
               logEl.scrollTop = logEl.scrollHeight;
-            });
-          } else if (!forceBottom && !userScrolledUp) {
-            requestAnimationFrame(() => {
-              logEl.scrollTop = logEl.scrollHeight;
+              lockedScrollTop = logEl.scrollHeight;
             });
           } else {
             logEl.scrollTop = prevScrollTop;
@@ -1987,6 +1991,32 @@ refreshView();
   }
 
   function bindBotTerminal() {
+        const scrollBox = getLogEl();
+        if (scrollBox && !scrollBox.dataset.scrollBound) {
+          scrollBox.dataset.scrollBound = "1";
+          const markScrolledUpIfNeeded = () => {
+            const distFromBottom = scrollBox.scrollHeight - (scrollBox.scrollTop + scrollBox.clientHeight);
+            if (distFromBottom > 16) {
+              userScrolledUp = true;
+              lockedScrollTop = scrollBox.scrollTop;
+            } else {
+              userScrolledUp = false;
+              lockedScrollTop = scrollBox.scrollHeight;
+            }
+          };
+          scrollBox.addEventListener("touchstart", () => {
+            if (scrollBox.scrollHeight - (scrollBox.scrollTop + scrollBox.clientHeight) > 16) {
+              userScrolledUp = true;
+              lockedScrollTop = scrollBox.scrollTop;
+            }
+          }, { passive: true });
+          scrollBox.addEventListener("wheel", () => {
+            setTimeout(markScrolledUpIfNeeded, 0);
+          }, { passive: true });
+          scrollBox.addEventListener("scroll", () => {
+            markScrolledUpIfNeeded();
+          }, { passive: true });
+        }
     const logEl = getLogEl();
     const form = document.getElementById("kslBotTermForm");
     const input = document.getElementById("kslBotTermInput");
@@ -2023,8 +2053,11 @@ refreshView();
 
         input.value = "";
         userScrolledUp = false;
-        pushUniqueChatItem("WEWE", text, new Date().toISOString());
+        isSubmittingNewMessage = true;
+          userScrolledUp = false;
+          pushUniqueChatItem("WEWE", text, new Date().toISOString());
         redrawHistory(true);
+              isSubmittingNewMessage = false;
 
         try {
           const resp = await apiReq("/api/v1/support/messages", "POST", { text });
@@ -2052,12 +2085,14 @@ refreshView();
         if (directBotReply) {
           pushUniqueChatItem("BOT", directBotReply, new Date().toISOString());
           redrawHistory(true);
+              isSubmittingNewMessage = false;
         } else {
           await syncFromSession(false);
         }
         } catch (_) {
           pushUniqueChatItem("BOT", "BOT: Hitilafu ndogo ya mtandao, jaribu tena.", new Date().toISOString());
           redrawHistory(true);
+              isSubmittingNewMessage = false;
         }
       });
     }
