@@ -1845,22 +1845,45 @@ refreshView();
 </section>
 
 
+
 <script>
 (function() {
   if (window.kslBotTermInstalled) return;
   window.kslBotTermInstalled = true;
 
   let clearedAt = 0;
+  let manualWeweItems = [];
 
-  function appendBotTermLine(text, color) {
+  function isUserNearBottom(el) {
+    if (!el) return true;
+    const distanceFromBottom = el.scrollHeight - el.clientHeight - el.scrollTop;
+    return distanceFromBottom <= 45;
+  }
+
+  function appendBotTermLine(text, color, forceScroll) {
     const logEl = document.getElementById("kslBotTermLog");
     if (!logEl || !text) return;
+    const shouldScroll = forceScroll === true || isUserNearBottom(logEl);
     const line = document.createElement("div");
     line.textContent = text;
     if (color) line.style.color = color;
     line.style.marginBottom = "6px";
     logEl.appendChild(line);
-    logEl.scrollTop = logEl.scrollHeight;
+    if (shouldScroll) {
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+  }
+
+  function recordWeweMessage(text) {
+    const clean = String(text || "").trim();
+    if (!clean) return;
+    manualWeweItems.push({
+      id: "wewe_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+      from: "STUDENT",
+      senderRole: "STUDENT",
+      text: /^WEWE\s*:/i.test(clean) ? clean.replace(/^WEWE\s*:/i, "WEWE:") : "WEWE: " + clean,
+      createdAt: new Date().toISOString()
+    });
   }
 
   function formatBotTermMessage(m) {
@@ -1869,19 +1892,24 @@ refreshView();
 
     if (m.senderRole === "BOT" || m.from === "BOT" || /^BOT\s*:/i.test(rawText)) {
       const clean = /^BOT\s*:/i.test(rawText) ? rawText.replace(/^BOT\s*:/i, "BOT:") : "BOT: " + rawText;
-      return { text: clean, color: "#38bdf8" };
+      return { text: clean, color: "#38bdf8", key: "BOT|" + clean };
     }
 
     if (m.senderRole === "ADMIN" || m.from === "ADMIN" || /^KHALIDSEC\s*:/i.test(rawText)) {
       if (m.from === "SYSTEM_REVIEW") return null;
       const clean = /^KHALIDSEC\s*:/i.test(rawText) ? rawText.replace(/^KHALIDSEC\s*:/i, "KHALIDSEC:") : "KHALIDSEC: " + rawText;
-      return { text: clean, color: "#4ade80" };
+      return { text: clean, color: "#4ade80", key: "ADMIN|" + clean };
     }
 
-    return { text: "WEWE: " + rawText, color: "#facc15" };
+    if (m.senderRole === "STUDENT" || m.from === "STUDENT" || /^WEWE\s*:/i.test(rawText)) {
+      const clean = /^WEWE\s*:/i.test(rawText) ? rawText.replace(/^WEWE\s*:/i, "WEWE:") : "WEWE: " + rawText;
+      return { text: clean, color: "#facc15", key: "WEWE|" + clean };
+    }
+
+    return null;
   }
 
-  function renderBotTermMessages(msgs) {
+  function renderBotTermMessages(msgs, forceScroll) {
     const section = document.getElementById("kslChatSection");
     const logEl = document.getElementById("kslBotTermLog");
     const studentArea = document.getElementById("studentArea");
@@ -1891,13 +1919,33 @@ refreshView();
     const areaHidden = studentArea ? studentArea.classList.contains("hidden") : false;
     section.style.display = (isLoggedIn && !areaHidden) ? "block" : "none";
 
-    const list = (Array.isArray(msgs) ? msgs : []).filter((m) => {
+    const wasNearBottom = forceScroll === true || isUserNearBottom(logEl);
+    const prevScrollTop = logEl.scrollTop;
+
+    const serverList = Array.isArray(msgs) ? msgs : [];
+    const merged = serverList.concat(manualWeweItems).filter((m) => {
       if (!clearedAt) return true;
       const ts = m && m.createdAt ? Date.parse(m.createdAt) : 0;
       return !ts || ts >= clearedAt;
     });
 
-    const formatted = list.map(formatBotTermMessage).filter(Boolean);
+    merged.sort((a, b) => {
+      const ta = a && a.createdAt ? Date.parse(a.createdAt) : 0;
+      const tb = b && b.createdAt ? Date.parse(b.createdAt) : 0;
+      if (ta !== tb) return ta - tb;
+      return Number(a && a.id ? a.id : 0) - Number(b && b.id ? b.id : 0);
+    });
+
+    const seen = new Set();
+    const formatted = [];
+    for (const item of merged) {
+      const f = formatBotTermMessage(item);
+      if (!f) continue;
+      if (seen.has(f.key)) continue;
+      seen.add(f.key);
+      formatted.push(f);
+    }
+
     if (!formatted.length) {
       if (!logEl.textContent || logEl.textContent.trim() === "") {
         logEl.textContent = "bot> Tayari kwa maswali ya cyber security...";
@@ -1907,7 +1955,17 @@ refreshView();
 
     logEl.innerHTML = "";
     for (const item of formatted) {
-      appendBotTermLine(item.text, item.color);
+      const line = document.createElement("div");
+      line.textContent = item.text;
+      line.style.color = item.color;
+      line.style.marginBottom = "6px";
+      logEl.appendChild(line);
+    }
+
+    if (wasNearBottom) {
+      logEl.scrollTop = logEl.scrollHeight;
+    } else {
+      logEl.scrollTop = prevScrollTop;
     }
   }
 
@@ -1916,10 +1974,10 @@ refreshView();
     if (typeof origRender === "function") {
       origRender(msgs);
     }
-    renderBotTermMessages(msgs);
+    renderBotTermMessages(msgs, false);
   };
 
-  async function pullSessionMessages() {
+  async function pullSessionMessages(forceScroll) {
     if (typeof getToken !== "function" || !getToken()) return;
     if (typeof apiReq !== "function") return;
     try {
@@ -1928,7 +1986,10 @@ refreshView();
         const msgs = Array.isArray(res.data.messages)
           ? res.data.messages
           : (res.data.workspace && Array.isArray(res.data.workspace.messages) ? res.data.workspace.messages : []);
-        window.renderStudentMessages(msgs);
+        if (typeof origRender === "function") {
+          origRender(msgs);
+        }
+        renderBotTermMessages(msgs, forceScroll === true);
       }
     } catch (_) {}
   }
@@ -1942,6 +2003,7 @@ refreshView();
       clearBtn.dataset.bound = "1";
       clearBtn.addEventListener("click", function() {
         clearedAt = Date.now();
+        manualWeweItems = [];
         const logEl = document.getElementById("kslBotTermLog");
         if (logEl) logEl.textContent = "bot> Skrini imesafishwa.";
       });
@@ -1957,16 +2019,17 @@ refreshView();
         if (typeof apiReq !== "function") return;
 
         input.value = "";
-        appendBotTermLine("WEWE: " + text, "#facc15");
+        recordWeweMessage(text);
+        appendBotTermLine("WEWE: " + text, "#facc15", true);
 
         try {
           const resp = await apiReq("/api/v1/support/messages", "POST", { text });
           if (resp && resp.data && resp.data.botReply) {
-            appendBotTermLine(resp.data.botReply, "#38bdf8");
+            appendBotTermLine(resp.data.botReply, "#38bdf8", true);
           }
-          await pullSessionMessages();
+          await pullSessionMessages(false);
         } catch (_) {
-          appendBotTermLine("BOT: Hitilafu ndogo ya mtandao, jaribu tena.", "#f87171");
+          appendBotTermLine("BOT: Hitilafu ndogo ya mtandao, jaribu tena.", "#f87171", true);
         }
       });
     }
@@ -1975,11 +2038,11 @@ refreshView();
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function() {
       bindBotTerminal();
-      setTimeout(pullSessionMessages, 1000);
+      setTimeout(function() { pullSessionMessages(true); }, 1000);
     });
   } else {
     bindBotTerminal();
-    setTimeout(pullSessionMessages, 1000);
+    setTimeout(function() { pullSessionMessages(true); }, 1000);
   }
 })();
 </script>
