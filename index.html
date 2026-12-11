@@ -2008,15 +2008,33 @@ refreshView();
 
         try {
           const resp = await apiReq("/api/v1/support/messages", "POST", { text });
-          const directBotReply =
-            (resp && resp.data && resp.data.botReply) ||
-            (resp && resp.botReply) ||
-            "";
-          if (directBotReply) {
-            pushUniqueChatItem("BOT", directBotReply, new Date().toISOString());
-            redrawHistory(true);
+          const d = (resp && resp.data && typeof resp.data === "object") ? resp.data : (resp || {});
+        const msgsArr = Array.isArray(d.messages) ? d.messages : (Array.isArray(resp && resp.messages) ? resp.messages : []);
+        const lastBotFromMsgs = (() => {
+          for (let i = msgsArr.length - 1; i >= 0; i--) {
+            const m = msgsArr[i];
+            if (!m) continue;
+            const sr = String(m.senderRole || m.role || m.sender || "").toUpperCase();
+            const txt = String(m.text || m.body || m.message || "").trim();
+            if (txt && (sr.includes("BOT") || /^BOT\s*:/i.test(txt))) return txt;
           }
+          return "";
+        })();
+        const directBotReply =
+          d.botReply ||
+          d.bot_reply ||
+          d.reply ||
+          (typeof d.message === "string" && /^BOT\s*:/i.test(d.message) ? d.message : "") ||
+          (resp && resp.botReply) ||
+          (resp && resp.reply) ||
+          lastBotFromMsgs ||
+          "";
+        if (directBotReply) {
+          pushUniqueChatItem("BOT", directBotReply, new Date().toISOString());
+          redrawHistory(true);
+        } else {
           await syncFromSession(false);
+        }
         } catch (_) {
           pushUniqueChatItem("BOT", "BOT: Hitilafu ndogo ya mtandao, jaribu tena.", new Date().toISOString());
           redrawHistory(true);
