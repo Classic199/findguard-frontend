@@ -1875,7 +1875,8 @@ refreshView();
           ? ("id:" + String(msgId).trim() + "|" + role + "|" + normalized)
           : (role + "|" + (createdAt || "") + "|" + normalized);
 
-        const exists = chatHistory.some((item) => item.key === dedupKey);
+        const lastSameText = chatHistory.length > 0 && chatHistory[chatHistory.length - 1].role === role && chatHistory[chatHistory.length - 1].text === normalized;
+        const exists = lastSameText || chatHistory.some((item) => item.key === dedupKey || (item.role === role && item.text === normalized && Math.abs((item.ts || 0) - tsVal) < 5000));
         if (!exists) {
           chatHistory.push({
             key: dedupKey,
@@ -1922,8 +1923,12 @@ refreshView();
       logEl.appendChild(div);
     }
 
-    if (forceBottom || !userScrolledUp) {
+    if (forceBottom && !userScrolledUp) {
             userScrolledUp = false;
+            requestAnimationFrame(() => {
+              logEl.scrollTop = logEl.scrollHeight;
+            });
+          } else if (!forceBottom && !userScrolledUp) {
             requestAnimationFrame(() => {
               logEl.scrollTop = logEl.scrollHeight;
             });
@@ -2061,11 +2066,11 @@ refreshView();
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function() {
       bindBotTerminal();
-      setTimeout(function() { syncFromSession(true); }, 900);
+      setTimeout(function() { syncFromSession(false); }, 900);
     });
   } else {
     bindBotTerminal();
-    setTimeout(function() { syncFromSession(true); }, 900);
+    setTimeout(function() { syncFromSession(false); }, 900);
   }
 })();
 </script>
